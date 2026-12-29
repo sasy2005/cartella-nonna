@@ -336,10 +336,10 @@ async function flussi(browser) {
   });
   await passo("Colore e aspetto restano dopo la riapertura", async () => {
     await p.goBack();
-    await b(p, "Petrolio").click();
+    await b(p, "Corallo").click();
     await b(p, "Scuro", true).click();
     await p.reload();
-    return p.evaluate(() => document.documentElement.dataset.tema === "petrolio" && document.documentElement.dataset.aspetto === "scuro" && document.querySelector('meta[name="theme-color"]').content === "#14353c");
+    return p.evaluate(() => document.documentElement.dataset.tema === "corallo" && document.documentElement.dataset.aspetto === "scuro" && document.querySelector('meta[name="theme-color"]').content === "#542817");
   });
   await p.context().close();
 }
@@ -371,8 +371,8 @@ const VISTE = [
 
 // niente fuori dallo schermo, contrasti e accessibilità, su telefoni di misure diverse
 async function aspetto(browser) {
-  const casi = [[320, "light", "salvia"], [360, "dark", "ciliegia"], [390, "light", "prugna"], [390, "dark", "prugna"], [768, "light", "petrolio"]];
-  await Promise.all(casi.map(async ([w, colorScheme, tema]) => {
+  const casi = [[320, "light", "cartoncino"], [360, "dark", "corallo"], [390, "light", "indaco"], [390, "dark", "indaco"], [768, "light", "grafite"], [360, "dark", "grafite"], [360, "dark", "cartoncino"], [390, "light", "corallo", "-corallo"]];
+  await Promise.all(casi.map(async ([w, colorScheme, tema, suffisso = ""]) => {
     const p = await pagina(browser, { viewport: { width: w, height: 780 }, colorScheme, reducedMotion: "reduce", deviceScaleFactor: SCATTI ? 2 : 1 });
     await p.evaluate((t) => localStorage.setItem("cartella-nonna-tema", t), tema);
     const problemi = [];
@@ -381,7 +381,7 @@ async function aspetto(browser) {
       await p.goto(URL_APP);
       try { await apri(p); } catch (e) { problemi.push(`${nome}: ${e.message.split("\n")[0]}`); continue; }
       await p.waitForTimeout(120);
-      if (SCATTI) await p.screenshot({ path: path.join(SCATTI, `${nome}-${w}-${colorScheme}.png`) });
+      if (SCATTI) await p.screenshot({ path: path.join(SCATTI, `${nome}-${w}-${colorScheme}${suffisso}.png`) });
       const larghi = await p.evaluate(() => {
         const out = [];
         for (const e of document.querySelectorAll("#root *")) {

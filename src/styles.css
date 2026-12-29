@@ -3,11 +3,11 @@
    il blister dei farmaci. Tutto il resto è testo grande, righe sottili e silenzio. */
 :root {
   --carta: #ffffff;
-  --sunk: #f4f0f4;
-  --fg: #211a24;
-  --muted: #625867;
-  --line: #e3dbe3;
-  --scrim: rgba(33, 20, 33, 0.5);
+  --sunk: #f2f1f7;
+  --fg: #1d1b26;
+  --muted: #5d596b;
+  --line: #e1dfea;
+  --scrim: rgba(22, 19, 42, 0.5);
   --evidenzia: #ffe14d;
   --evidenzia-ink: #211a00;
   --ok: #23703f;
@@ -16,8 +16,8 @@
   --warn-soft: #ffeccb;
   --crit: #b0211a;
   --crit-soft: #fde2de;
-  --a-chiaro: #7a2e6e; --a-chiaro-soft: #f4e5f0; --c-chiaro: #ead5e6;
-  --a-scuro: #e8b0dc; --a-scuro-ink: #2a0f26; --a-scuro-soft: #45283f; --c-scuro: #3b2236;
+  --a-chiaro: #4336c4; --a-chiaro-soft: #eceaff; --c-chiaro: #d9d6ff;
+  --a-scuro: #bdb7ff; --a-scuro-ink: #17123f; --a-scuro-soft: #353069; --c-scuro: #2b2663;
   --accent: var(--a-chiaro);
   --accent-ink: #ffffff;
   --accent-soft: var(--a-chiaro-soft);
@@ -32,13 +32,13 @@
   --lato-d: max(18px, env(safe-area-inset-right, 0px));
   color-scheme: light;
 }
-:root[data-tema="salvia"] { --a-chiaro: #2a6348; --a-chiaro-soft: #e1eee6; --c-chiaro: #cfe3d7; --a-scuro: #97d6b6; --a-scuro-ink: #0e2419; --a-scuro-soft: #26402f; --c-scuro: #1d3528; }
-:root[data-tema="petrolio"] { --a-chiaro: #0b5c67; --a-chiaro-soft: #ddeef0; --c-chiaro: #c8e1e5; --a-scuro: #86d2db; --a-scuro-ink: #082a2e; --a-scuro-soft: #1b4048; --c-scuro: #14353c; }
-:root[data-tema="ciliegia"] { --a-chiaro: #a01f48; --a-chiaro-soft: #f8e2e8; --c-chiaro: #f6d3dd; --a-scuro: #f5a5bc; --a-scuro-ink: #2e0a16; --a-scuro-soft: #4b2430; --c-scuro: #431c28; }
+:root[data-tema="grafite"] { --a-chiaro: #1c1c1c; --a-chiaro-soft: #ececea; --c-chiaro: #e9e9e6; --a-scuro: #f4f1e8; --a-scuro-ink: #1a1a1a; --a-scuro-soft: #3a3a38; --c-scuro: #2e2e2e; }
+:root[data-tema="cartoncino"] { --a-chiaro: #5b3a08; --a-chiaro-soft: #fbeecb; --c-chiaro: #f4d68c; --a-scuro: #f4ca62; --a-scuro-ink: #2b1f00; --a-scuro-soft: #4a3c1a; --c-scuro: #4a3911; }
+:root[data-tema="corallo"] { --a-chiaro: #b0350f; --a-chiaro-soft: #ffebe3; --c-chiaro: #ffd5c4; --a-scuro: #ffae90; --a-scuro-ink: #3a1002; --a-scuro-soft: #532f22; --c-scuro: #542817; }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-aspetto="chiaro"]) {
-    --carta: #1b161c; --sunk: #2a232b; --fg: #f3eef3; --muted: #b5aab8; --line: #3b323d; --scrim: rgba(0, 0, 0, 0.62);
+    --carta: #18171d; --sunk: #26252d; --fg: #f2f1f6; --muted: #b0adbb; --line: #383642; --scrim: rgba(0, 0, 0, 0.62);
     --evidenzia: #f2d23f;
     --ok: #8bd6a7; --ok-soft: #1c3527; --warn: #f5bc68; --warn-soft: #3d2d13; --crit: #f8a199; --crit-soft: #45211d;
     --accent: var(--a-scuro); --accent-ink: var(--a-scuro-ink); --accent-soft: var(--a-scuro-soft); --cartone: var(--c-scuro);
@@ -46,12 +46,15 @@
   }
 }
 :root[data-aspetto="scuro"] {
-  --carta: #1b161c; --sunk: #2a232b; --fg: #f3eef3; --muted: #b5aab8; --line: #3b323d; --scrim: rgba(0, 0, 0, 0.62);
+  --carta: #18171d; --sunk: #26252d; --fg: #f2f1f6; --muted: #b0adbb; --line: #383642; --scrim: rgba(0, 0, 0, 0.62);
   --evidenzia: #f2d23f;
   --ok: #8bd6a7; --ok-soft: #1c3527; --warn: #f5bc68; --warn-soft: #3d2d13; --crit: #f8a199; --crit-soft: #45211d;
   --accent: var(--a-scuro); --accent-ink: var(--a-scuro-ink); --accent-soft: var(--a-scuro-soft); --cartone: var(--c-scuro);
   color-scheme: dark;
 }
+
+/* sul cartoncino giallo l'evidenziatore è arancione, altrimenti sparisce */
+:root:root[data-tema="cartoncino"][data-tema] { --evidenzia: #ff9a5c; }
 
 /* ---------- Base ---------- */
 * { box-sizing: border-box; }
@@ -342,7 +345,7 @@ table.misure :is(td, th):last-child { text-align: right; }
 /* ---------- Impostazioni ---------- */
 .temi { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .temi button { flex-direction: column; gap: 7px; padding: 10px 2px; font-size: 0.88rem; }
-.temi .campione { width: 38px; height: 28px; border-radius: 3px 9px 5px 5px; background: var(--c); }
+.temi .campione { width: 38px; height: 28px; border-radius: 3px 9px 5px 5px; background: var(--c); box-shadow: 0 0 0 1px var(--line); }
 .temi button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
 .segmentato { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--sunk); border-radius: 14px; padding: 4px; gap: 4px; }
 .segmentato button { border: 0; background: none; min-height: 44px; font-size: 0.93rem; border-radius: 11px; padding: 6px; }

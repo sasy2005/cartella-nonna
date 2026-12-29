@@ -1,7 +1,7 @@
 // Service worker: apertura veloce anche con rete debole + notifiche del mattino.
 // Le pagine si prendono prima dalla rete (così gli aggiornamenti arrivano subito),
 // i file statici dalla cache. I dati (Supabase) non passano mai di qui.
-const CACHE = "cartella-nonna-v4";
+const CACHE = "cartella-nonna-v5";
 const CONDIVISI = "cartella-nonna-condivisi";
 
 self.addEventListener("install", () => self.skipWaiting());

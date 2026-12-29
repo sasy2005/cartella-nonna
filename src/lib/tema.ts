@@ -1,10 +1,10 @@
 // Colori dell'app: ognuno sceglie il suo tema e l'aspetto (chiaro/scuro) sul proprio telefono.
 
 export const TEMI = [
-  { id: "prugna", nome: "Prugna", chiaro: "#7a2e6e", cartone: ["#ead5e6", "#3b2236"] },
-  { id: "salvia", nome: "Salvia", chiaro: "#2a6348", cartone: ["#cfe3d7", "#1d3528"] },
-  { id: "petrolio", nome: "Petrolio", chiaro: "#0b5c67", cartone: ["#c8e1e5", "#14353c"] },
-  { id: "ciliegia", nome: "Ciliegia", chiaro: "#a01f48", cartone: ["#f6d3dd", "#431c28"] },
+  { id: "indaco", nome: "Indaco", chiaro: "#4336c4", cartone: ["#d9d6ff", "#2b2663"] },
+  { id: "grafite", nome: "Grafite", chiaro: "#1c1c1c", cartone: ["#e9e9e6", "#2e2e2e"] },
+  { id: "cartoncino", nome: "Ocra", chiaro: "#d9a02b", cartone: ["#f4d68c", "#4a3911"] },
+  { id: "corallo", nome: "Corallo", chiaro: "#b0350f", cartone: ["#ffd5c4", "#542817"] },
 ] as const;
 export type Tema = (typeof TEMI)[number]["id"];
 export type Aspetto = "auto" | "chiaro" | "scuro";
@@ -22,7 +22,7 @@ export function leggiTema(): { tema: Tema; aspetto: Aspetto } {
     /* niente */
   }
   return {
-    tema: (TEMI.some((t) => t.id === tema) ? tema : "prugna") as Tema,
+    tema: (TEMI.some((t) => t.id === tema) ? tema : "indaco") as Tema,
     aspetto: (["auto", "chiaro", "scuro"].includes(aspetto ?? "") ? aspetto : "auto") as Aspetto,
   };
 }
