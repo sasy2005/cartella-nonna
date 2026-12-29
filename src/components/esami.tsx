@@ -44,13 +44,13 @@ export function ElencoValori({ righe, tutte = false }: { righe: Riga[]; tutte?: 
   const dentro = righe.filter((r) => !r.fuori);
   const [aperta, setAperta] = useState(tutte || fuori.length === 0);
   return (
-    <div>
+    <div className="gruppo">
       {fuori.map((r, i) => (
         <ValoreRiga key={"f" + i} r={r} />
       ))}
       {aperta && dentro.map((r, i) => <ValoreRiga key={"d" + i} r={r} />)}
       {!aperta && dentro.length > 0 && (
-        <button type="button" className="link" style={{ marginTop: 8 }} onClick={() => setAperta(true)}>
+        <button type="button" className="link" style={{ width: "100%", minHeight: 52 }} onClick={() => setAperta(true)}>
           {dentro.length === 1 ? "Mostra anche quello nella norma" : `Mostra anche i ${dentro.length} nella norma`}
         </button>
       )}
@@ -79,7 +79,7 @@ export function UltimiEsami() {
   return (
     <>
       <section>
-        <div>
+        <div className="titolo">
           <h2 className="maiuscola">{giornoEsteso(ultimo.data)}</h2>
           {righe.length > 0 && (
             <p>
@@ -104,14 +104,16 @@ export function UltimiEsami() {
         </div>
       </section>
       {tutti.length > 1 && (
-        <section style={{ gap: 0 }}>
-          <h2 style={{ marginBottom: 6 }}>Esami precedenti</h2>
+        <section>
+          <h2>Esami precedenti</h2>
+          <div className="gruppo">
           {tutti.slice(1).map((d) => (
             <button key={d.id} className="vai-link" onClick={() => apri({ k: "documento", id: d.id })}>
               <span className="maiuscola">{giornoEsteso(d.data)}</span>
               <Icona nome="freccia" />
             </button>
           ))}
+          </div>
         </section>
       )}
     </>
@@ -192,8 +194,8 @@ export function DettaglioValore({ nome }: { nome: string }) {
             {ultima.riferimento && ` (normale: ${ultima.riferimento} ${ultima.unita})`}
             {prima && (diff === 0 ? ". Uguale alla volta prima." : `. ${diff > 0 ? "Salito" : "Sceso"} di ${it(Math.abs(diff))} rispetto a prima.`)}
           </p>
-          {misure.length > 1 ? <Grafico misure={misure} /> : <p className="muted">C'è una sola misura. Con i prossimi esami vedrai qui se sale o scende.</p>}
-          <table className="misure">
+          {misure.length > 1 ? <div className="card"><Grafico misure={misure} /></div> : <p className="muted">C'è una sola misura. Con i prossimi esami vedrai qui se sale o scende.</p>}
+          <div className="gruppo"><table className="misure">
             <thead>
               <tr>
                 <th>Data</th>
@@ -210,7 +212,7 @@ export function DettaglioValore({ nome }: { nome: string }) {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
           <p className="muted small">Cosa significa per la nonna lo dice il medico: qui vedi solo l'andamento.</p>
         </>
       )}

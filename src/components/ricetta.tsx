@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { SPECIALITA, type Impegno } from "../../supabase/functions/_shared/tipi.ts";
 import { aggiungiGiorni } from "../../supabase/functions/_shared/date.ts";
 import { blobBase64, comprimiImmagine, useApp } from "../lib/app.tsx";
-import { Icona, Sheet } from "./ui.tsx";
+import { Icona, Segno, Sheet } from "./ui.tsx";
 import { ScattaFoglio } from "./prenotazione.tsx";
 import { uuid } from "../lib/backend.ts";
 
@@ -90,14 +90,17 @@ export function SchermataRicetta({ perVisitaId, statoIniziale }: { perVisitaId?:
           ).map(([k, t, d]) => (
             <button
               key={k}
-              className={"card" + (k === "da_prenotare" ? " scelta-principale" : "")}
+              className="voce"
               onClick={() => {
                 setStato(k);
                 setFase("scegli");
               }}
             >
-              <b style={{ fontSize: "1.1rem" }}>{t}</b>
-              <span className="small muted">{d}</span>
+              <Segno nome={k === "da_prenotare" ? "telefono" : k === "prenotato" ? "impegni" : "archivio"} tono={k === "da_prenotare" ? "" : k === "prenotato" ? "ok" : "warn"} />
+              <span className="testo">
+                <b>{t}</b>
+                <span className="muted">{d}</span>
+              </span>
             </button>
           ))}
         </div>

@@ -225,18 +225,18 @@ async function flussi(browser) {
   });
 
   await vai(p, "Farmaci");
-  await passo("Scatolina: cambiare momento mostra le pillole giuste", async () => {
+  await passo("Pillole del giorno: cambiare momento mostra le pillole giuste", async () => {
     await p.locator(".scatolina").getByRole("button", { name: /Pranzo/ }).click();
     return (await p.locator(".pillole").innerText()).includes("Cardioaspirina");
   });
   await passo("Ho comprato 2 scatole: il conto sale", async () => {
     const c = p.locator(".farmaco", { hasText: "Metformina" });
-    if (!(await c.innerText()).includes("Bastano per 4 giorni")) return false;
+    if (!(await c.innerText()).match(/\b4\s+giorni/)) return false;
     await c.getByRole("button", { name: "Ho comprato" }).click();
     await b(p, "Una scatola in più").click();
     await b(p, "Aggiungi 60 pillole").click();
     await sparito(p);
-    return (await c.innerText()).includes("Bastano per 34 giorni");
+    return (await c.innerText()).match(/\b34\s+giorni/) !== null;
   });
   await passo("Scatola diversa, solo questa volta", async () => {
     await p.locator(".farmaco", { hasText: "Ramipril" }).getByRole("button", { name: "Ho comprato" }).click();
@@ -244,14 +244,14 @@ async function flussi(browser) {
     await p.locator("#f-pillole-diverse").fill("14");
     await b(p, "Aggiungi 14 pillole").click();
     await sparito(p);
-    return (await p.locator(".farmaco", { hasText: "Ramipril" }).innerText()).includes("60 giorni");
+    return (await p.locator(".farmaco", { hasText: "Ramipril" }).innerText()).match(/\b60\s+giorni/) !== null;
   });
   await passo("Correggi il conteggio", async () => {
     await p.locator(".farmaco", { hasText: "Ramipril" }).getByRole("button", { name: "Correggi" }).click();
     await p.locator("#f-n").fill("3");
     await b(p, "Salva", true).click();
     await sparito(p);
-    return (await p.locator(".farmaco", { hasText: "Ramipril" }).innerText()).includes("3 giorni");
+    return (await p.locator(".farmaco", { hasText: "Ramipril" }).innerText()).match(/\b3\s+giorni/) !== null;
   });
   await passo("Farmaco nuovo ed eliminato", async () => {
     await b(p, "Farmaco", true).click();
@@ -339,7 +339,7 @@ async function flussi(browser) {
     await b(p, "Corallo").click();
     await b(p, "Scuro", true).click();
     await p.reload();
-    return p.evaluate(() => document.documentElement.dataset.tema === "corallo" && document.documentElement.dataset.aspetto === "scuro" && document.querySelector('meta[name="theme-color"]').content === "#542817");
+    return p.evaluate(() => document.documentElement.dataset.tema === "corallo" && document.documentElement.dataset.aspetto === "scuro" && document.querySelector('meta[name="theme-color"]').content === "#16100e");
   });
   await p.context().close();
 }

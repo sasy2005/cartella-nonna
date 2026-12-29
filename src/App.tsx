@@ -154,15 +154,12 @@ function Login() {
   const [attendi, setAttendi] = useState(false);
   return (
     <main className="wrap">
-      <header className="testata" style={{ paddingTop: "18vh", paddingBottom: 28 }}>
-        <h1>
-          Cartella
-          <br />
-          della <span className="evid">Nonna</span>
-        </h1>
+      <header className="testata" style={{ paddingTop: "12vh", paddingBottom: 20 }}>
+        <img src="./icon.svg" alt="" width="84" height="84" style={{ borderRadius: 24 }} />
+        <h1>Cartella della Nonna</h1>
       </header>
       <form
-        className="foglio-pagina"
+        className="corpo"
         style={{ gap: 18 }}
         onSubmit={async (e) => {
           e.preventDefault();
@@ -202,7 +199,7 @@ function Caricamento({ testo }: { testo: string }) {
   return (
     <main className="wrap">
       <header className="testata"><div className="riga" /></header>
-      <div className="foglio-pagina">
+      <div className="corpo">
         <div className="row" role="status">
           <div className="spinner" /> {testo}
         </div>
@@ -257,7 +254,7 @@ export function App() {
     return (
       <main className="wrap">
         <header className="testata"><h1>L'app non riesce ad aprire i dati</h1></header>
-        <div className="foglio-pagina" style={{ gap: 16 }}>
+        <div className="corpo" style={{ gap: 16 }}>
         <div className="alert urgente">{errore}</div>
         <p className="muted">Se hai appena creato l'account, controlla che la tua email sia nella tabella “membri” (vedi GUIDA.md).</p>
         <button onClick={(e) => { e.currentTarget.textContent = "Riprovo…"; e.currentTarget.disabled = true; location.reload(); }}>Riprova</button>

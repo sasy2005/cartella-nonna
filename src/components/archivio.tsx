@@ -5,7 +5,7 @@ import { blobBase64, comprimiImmagine, useApp } from "../lib/app.tsx";
 import { uuid } from "../lib/backend.ts";
 import { confronta, esamiDelSangue } from "../lib/esami.ts";
 import { ElencoValori, UltimiEsami } from "./esami.tsx";
-import { Elimina, FileSalvato, Icona, Miniatura, Modulo, Sheet, SpecChip, Testata, Vuoto, type Campo, type Valori } from "./ui.tsx";
+import { Elimina, FileSalvato, Icona, Miniatura, Modulo, Segno, Sheet, SpecChip, Testata, Vuoto, type Campo, type Valori } from "./ui.tsx";
 
 export const TIPI_DOC = ["Referto", TIPO_ESAMI_SANGUE, "Esami", "Prenotazione", "Ricetta", "Piano terapeutico", "Lettera di dimissione", "Certificato", "Altro"];
 
@@ -36,16 +36,22 @@ export function SchermataArchivio() {
           ["esami", "Esami del sangue"],
         ]}
       />
-      <div className="foglio-pagina" style={{ gap: 24 }}>
+      <div className="corpo" style={{ gap: 24 }}>
         {parte === "esami" ? (
           <UltimiEsami />
         ) : (
           <>
             {!q && spec === "Tutte" && (
-              <button className="alert info" onClick={() => setParte("esami")}>
+              <button className="voce" onClick={() => setParte("esami")}>
+                <Segno nome="goccia" tono={fuori ? "crit" : "ok"} />
+                <span className="testo">
                 <b>{sangue ? `Ultimi esami del sangue: ${giornoBreve(sangue.data, g)}` : "Esami del sangue"}</b>
-                <span className="small">
+                <span className="muted">
                   {!sangue ? "Carica foto o PDF: leggo io i valori" : fuori ? `${fuori} valori fuori norma. Tocca per vederli` : sangue.valori?.length ? "Tutto nella norma" : "Tocca per vederli"}
+                </span>
+                </span>
+                <span className="vai">
+                  <Icona nome="freccia" />
                 </span>
               </button>
             )}

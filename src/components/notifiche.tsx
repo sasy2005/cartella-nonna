@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useApp } from "../lib/app.tsx";
 import type { StatoPromemoria } from "../lib/backend.ts";
+import { Titoletto } from "./ui.tsx";
 
 type Stato = "carico" | "non-supportato" | "ios-home" | "negato" | "attive" | "spente";
 
@@ -102,7 +103,7 @@ export function CardNotifiche() {
   return (
     <div className="card">
       <div className="row between">
-        <h3>Notifiche su questo telefono</h3>
+        <Titoletto icona="campana" tono="warn">Notifiche su questo telefono</Titoletto>
         {stato === "attive" && <span className="chip ok">Attive</span>}
       </div>
       <p className="small muted">

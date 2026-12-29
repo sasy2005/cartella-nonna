@@ -4,7 +4,7 @@ import { giorniRimasti, scortaAttuale } from "../../supabase/functions/_shared/a
 import { aggiungiGiorni, giornoBreve, giornoEsteso, oggi } from "../../supabase/functions/_shared/date.ts";
 import { copia, useApp } from "../lib/app.tsx";
 import { uuid } from "../lib/backend.ts";
-import { Elimina, Icona, Modulo, Sheet, Testata, Vuoto, type Campo } from "./ui.tsx";
+import { Elimina, Icona, Modulo, Segno, Sheet, Testata, Vuoto, type Campo } from "./ui.tsx";
 
 const numero = (v: unknown) => Number(String(v ?? "").replace(",", ".")) || 0;
 
@@ -28,6 +28,8 @@ function momentoAdesso(): Momento {
   return h < 11 ? "colazione" : h < 16 ? "pranzo" : h < 21 ? "cena" : "sera";
 }
 
+const COLORE_MOMENTO: Record<Momento, string> = { colazione: "var(--warn)", pranzo: "var(--ok)", cena: "var(--crit)", sera: "var(--accent)" };
+
 /** La scatolina delle pillole con i quattro scomparti: tocchi uno scomparto e vedi cosa c'è dentro. */
 function Scatolina({ attivi }: { attivi: Farmaco[] }) {
   const [m, setM] = useState<Momento>(momentoAdesso);
@@ -39,9 +41,10 @@ function Scatolina({ attivi }: { attivi: Farmaco[] }) {
       <h2>Le pillole di ogni giorno</h2>
       <div className="scatolina" role="group" aria-label="Momento della giornata">
         {MOMENTI.map((x) => (
-          <button key={x} aria-pressed={m === x} onClick={() => setM(x)}>
-            <b>{di(x).length}</b>
+          <button key={x} aria-pressed={m === x} style={{ ["--c" as string]: COLORE_MOMENTO[x] }} onClick={() => setM(x)}>
+            <Icona nome={x} />
             {NOME_MOMENTO[x]}
+            <b>{di(x).length}</b>
           </button>
         ))}
       </div>
@@ -64,13 +67,11 @@ function Scatolina({ attivi }: { attivi: Farmaco[] }) {
   );
 }
 
-/** Due settimane di blister: ogni pallina piena è un giorno che la nonna ha ancora coperto. */
-function Blister({ giorni, cls }: { giorni: number; cls: string }) {
+/** Quanto manca alla fine: la barra è piena con un mese di pillole. */
+function Livello({ giorni, cls }: { giorni: number; cls: string }) {
   return (
-    <div className={"blister " + cls} aria-hidden="true">
-      {Array.from({ length: 14 }, (_, i) => (
-        <i key={i} className={i < giorni ? "piena" : ""} />
-      ))}
+    <div className={"livello " + cls} aria-hidden="true">
+      <i style={{ width: Math.min(100, (Math.max(0, giorni) / 30) * 100) + "%" }} />
     </div>
   );
 }
@@ -86,14 +87,15 @@ export function SchermataFarmaci() {
       <Testata
         titolo="Farmaci"
         azione={
-          <button onClick={() => apri({ k: "farmaco" })} style={{ border: 0 }}>
-            <Icona nome="piu" /> Farmaco
+          <button className="tondo primary" aria-label="Farmaco" onClick={() => apri({ k: "farmaco" })}>
+            <Icona nome="piu" />
           </button>
         }
       />
-      <div className="foglio-pagina">
+      <div className="corpo">
         {inEsaurimento.length > 0 && (
           <button className="primary big" onClick={() => apri({ k: "messaggioMedico" })}>
+            <Icona nome="email" />
             Chiedi {inEsaurimento.length === 1 ? "la ricetta" : `${inEsaurimento.length} ricette`} al medico
           </button>
         )}
@@ -101,32 +103,31 @@ export function SchermataFarmaci() {
         <section>
           <h2>Quanti ne restano</h2>
           {attivi.length ? (
-            <div>
+            <div className="voci">
               {attivi.map((f) => {
                 const r = giorniRimasti(f, g);
-                const cls = r === null ? "" : r <= 5 ? "crit" : r <= 10 ? "warn" : "";
+                const cls = r === null ? "" : r <= 5 ? "crit" : r <= 10 ? "warn" : "ok";
                 return (
                   <article className="farmaco" key={f.id}>
-                    <div>
-                      <h3>{f.nome}</h3>
-                      <span className="muted">
-                        {orari(f)}
-                      </span>
+                    <div className="riga">
+                      <Segno nome="farmaci" tono={cls} />
+                      <div className="grow">
+                        <h3>{f.nome}</h3>
+                        <span className="muted">{orari(f)}</span>
+                      </div>
+                      {r !== null && (
+                        <span className={"giornata " + cls}>
+                          <b>{Math.max(0, r)}</b> <span>{r === 1 ? "giorno" : "giorni"}</span>
+                        </span>
+                      )}
                     </div>
                     {r === null ? (
                       <span className="muted">Scrivi quante ne prende e quante ce ne sono: ti avviso prima che finiscano.</span>
                     ) : (
                       <>
-                        <Blister giorni={r} cls={cls} />
-                        <span>
-                          {r <= 0 ? (
-                            <b className="t-crit">Finito</b>
-                          ) : (
-                            <>
-                              <b className={cls && "t-" + cls}>Bastano per {r === 1 ? "un giorno" : `${r} giorni`}</b>, fino al {giornoBreve(aggiungiGiorni(g, r), g)}
-                            </>
-                          )}
-                          <span className="muted"> ({quantita(scortaAttuale(f, g)) || "0"} in casa)</span>
+                        <Livello giorni={r} cls={cls} />
+                        <span className="muted">
+                          {r <= 0 ? <b className="t-crit">Finito</b> : `Bastano fino al ${giornoBreve(aggiungiGiorni(g, r), g)}`}, {quantita(scortaAttuale(f, g)) || "0"} in casa
                         </span>
                       </>
                     )}
@@ -141,7 +142,7 @@ export function SchermataFarmaci() {
                         Modifica
                       </button>
                     </div>
-                    {r !== null && r <= 15 && (
+                    {r !== null && r > 10 && r <= 15 && (
                       <button className="link" style={{ alignSelf: "flex-start" }} onClick={() => apri({ k: "messaggioMedico", ids: [f.id] })}>
                         Chiedi la ricetta al medico
                       </button>
@@ -156,18 +157,20 @@ export function SchermataFarmaci() {
         </section>
         {attivi.length > 0 && (
           <button className="big" onClick={() => apri({ k: "stampaTerapia" })}>
-            <Icona nome="documento" /> Foglio delle pillole da stampare
+            <Icona nome="stampa" /> Foglio delle pillole da stampare
           </button>
         )}
         {sospesi.length > 0 && (
-          <section style={{ gap: 0 }}>
-            <h2 style={{ marginBottom: 6 }}>Sospesi</h2>
+          <section>
+            <h2>Sospesi</h2>
+            <div className="gruppo">
             {sospesi.map((f) => (
               <button className="vai-link" key={f.id} onClick={() => apri({ k: "farmaco", id: f.id })}>
                 {f.nome}
                 <Icona nome="freccia" />
               </button>
             ))}
+            </div>
           </section>
         )}
       </div>
@@ -277,7 +280,7 @@ export function FormComprato({ id }: { id: string }) {
     <Sheet titolo={"Ho comprato: " + f.nome}>
       <p className="muted">Adesso in casa: circa {quantita(scortaAttuale(f, g)) || "0"} pillole.</p>
       {!diversa ? (
-        <div className="stack" style={{ alignItems: "center", textAlign: "center" }}>
+        <div className="card" style={{ alignItems: "center", textAlign: "center", gap: 14 }}>
           <span className="eyebrow">Quante scatole?</span>
           <div className="contatore">
             <button aria-label="Una scatola in meno" disabled={scatole <= 1} onClick={() => setScatole((n) => Math.max(1, n - 1))}>

@@ -1,4 +1,51 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import type { Icon } from "@phosphor-icons/react";
+import { AddressBookIcon as AddressBook } from "@phosphor-icons/react/dist/csr/AddressBook";
+import { AsclepiusIcon as Asclepius } from "@phosphor-icons/react/dist/csr/Asclepius";
+import { BellIcon as Bell } from "@phosphor-icons/react/dist/csr/Bell";
+import { BookOpenIcon as BookOpen } from "@phosphor-icons/react/dist/csr/BookOpen";
+import { BrainIcon as Brain } from "@phosphor-icons/react/dist/csr/Brain";
+import { CalendarDotsIcon as CalendarDots } from "@phosphor-icons/react/dist/csr/CalendarDots";
+import { CameraIcon as Camera } from "@phosphor-icons/react/dist/csr/Camera";
+import { CaretLeftIcon as CaretLeft } from "@phosphor-icons/react/dist/csr/CaretLeft";
+import { CaretRightIcon as CaretRight } from "@phosphor-icons/react/dist/csr/CaretRight";
+import { CheckIcon as Check } from "@phosphor-icons/react/dist/csr/Check";
+import { CheckCircleIcon as CheckCircle } from "@phosphor-icons/react/dist/csr/CheckCircle";
+import { ClockIcon as Clock } from "@phosphor-icons/react/dist/csr/Clock";
+import { CoffeeIcon as Coffee } from "@phosphor-icons/react/dist/csr/Coffee";
+import { DownloadSimpleIcon as DownloadSimple } from "@phosphor-icons/react/dist/csr/DownloadSimple";
+import { DropIcon as Drop } from "@phosphor-icons/react/dist/csr/Drop";
+import { DropHalfIcon as DropHalf } from "@phosphor-icons/react/dist/csr/DropHalf";
+import { EnvelopeSimpleIcon as EnvelopeSimple } from "@phosphor-icons/react/dist/csr/EnvelopeSimple";
+import { EyeIcon as Eye } from "@phosphor-icons/react/dist/csr/Eye";
+import { FileTextIcon as FileText } from "@phosphor-icons/react/dist/csr/FileText";
+import { FirstAidKitIcon as FirstAidKit } from "@phosphor-icons/react/dist/csr/FirstAidKit";
+import { FolderSimpleIcon as FolderSimple } from "@phosphor-icons/react/dist/csr/FolderSimple";
+import { ForkKnifeIcon as ForkKnife } from "@phosphor-icons/react/dist/csr/ForkKnife";
+import { GearSixIcon as GearSix } from "@phosphor-icons/react/dist/csr/GearSix";
+import { HeartbeatIcon as Heartbeat } from "@phosphor-icons/react/dist/csr/Heartbeat";
+import { HouseIcon as House } from "@phosphor-icons/react/dist/csr/House";
+import { MagnifyingGlassIcon as MagnifyingGlass } from "@phosphor-icons/react/dist/csr/MagnifyingGlass";
+import { MapPinIcon as MapPin } from "@phosphor-icons/react/dist/csr/MapPin";
+import { MinusIcon as Minus } from "@phosphor-icons/react/dist/csr/Minus";
+import { MoonStarsIcon as MoonStars } from "@phosphor-icons/react/dist/csr/MoonStars";
+import { NoteIcon as Note } from "@phosphor-icons/react/dist/csr/Note";
+import { PaletteIcon as Palette } from "@phosphor-icons/react/dist/csr/Palette";
+import { PhoneIcon as Phone } from "@phosphor-icons/react/dist/csr/Phone";
+import { PhoneOutgoingIcon as PhoneOutgoing } from "@phosphor-icons/react/dist/csr/PhoneOutgoing";
+import { PillIcon as Pill } from "@phosphor-icons/react/dist/csr/Pill";
+import { PlusIcon as Plus } from "@phosphor-icons/react/dist/csr/Plus";
+import { PrescriptionIcon as Prescription } from "@phosphor-icons/react/dist/csr/Prescription";
+import { PrinterIcon as Printer } from "@phosphor-icons/react/dist/csr/Printer";
+import { PersonArmsSpreadIcon as PersonArmsSpread } from "@phosphor-icons/react/dist/csr/PersonArmsSpread";
+import { StethoscopeIcon as Stethoscope } from "@phosphor-icons/react/dist/csr/Stethoscope";
+import { SunHorizonIcon as SunHorizon } from "@phosphor-icons/react/dist/csr/SunHorizon";
+import { SyringeIcon as Syringe } from "@phosphor-icons/react/dist/csr/Syringe";
+import { TestTubeIcon as TestTube } from "@phosphor-icons/react/dist/csr/TestTube";
+import { ToteIcon as Tote } from "@phosphor-icons/react/dist/csr/Tote";
+import { UserIcon as User } from "@phosphor-icons/react/dist/csr/User";
+import { WarningCircleIcon as WarningCircle } from "@phosphor-icons/react/dist/csr/WarningCircle";
+import { XIcon as X } from "@phosphor-icons/react/dist/csr/X";
 import { COLORE_SPECIALITA, type Impegno } from "../../supabase/functions/_shared/tipi.ts";
 import { useApp } from "../lib/app.tsx";
 
@@ -32,7 +79,7 @@ export function Sheet({ titolo, children, sopra }: { titolo: string; children: R
   );
 }
 
-/** Testata sulla cartellina: titolo, un'azione a destra e, se servono, le linguette. */
+/** Titolo della schermata, un'azione a destra e, se servono, le parti in cui è divisa. */
 export function Testata<T extends string>({
   titolo,
   azione,
@@ -52,7 +99,7 @@ export function Testata<T extends string>({
     if (el && ref.current) ref.current.scrollLeft = el.offsetLeft - (ref.current.clientWidth - el.offsetWidth) / 2;
   }, [attiva]);
   return (
-    <header className={"testata" + (linguette ? " con-linguette" : "")}>
+    <header className="testata">
       <div className="riga">
         <h1>{titolo}</h1>
         {azione}
@@ -86,8 +133,8 @@ export function Elimina({ testo, onElimina, className = "" }: { testo: string; o
 
 export function SpecChip({ s }: { s: string }) {
   return (
-    <span className="chip">
-      <span className="dot" style={coloreSpec(s)} />
+    <span className="chip" style={coloreSpec(s)}>
+      <IconaReparto s={s} />
       {s}
     </span>
   );
@@ -255,68 +302,55 @@ export function Miniatura({ path, tipo }: { path: string | null; tipo: string })
   return tipo.includes("pdf") ? <span>PDF</span> : <Icona nome="documento" />;
 }
 
-export const ICONE: Record<string, ReactNode> = {
-  oggi: <path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />,
-  impegni: (
-    <>
-      <rect x="3" y="5" width="18" height="16" rx="2" />
-      <path d="M3 10h18M8 3v4M16 3v4" />
-    </>
-  ),
-  farmaci: (
-    <>
-      <rect x="3" y="8" width="18" height="8" rx="4" />
-      <path d="M12 8v8" />
-    </>
-  ),
-  rubrica: <path d="M5 4h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a1 1 0 0 1-1 1A17 17 0 0 1 4 5a1 1 0 0 1 1-1z" />,
-  archivio: <path d="M3 7a1 1 0 0 1 1-1h5l2 2.5h9a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" />,
-  fotocamera: (
-    <>
-      <path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" />
-      <circle cx="12" cy="13" r="3.5" />
-    </>
-  ),
-  ripeti: <path d="M4 12a8 8 0 0 1 14-5.3M20 4v4h-4M20 12a8 8 0 0 1-14 5.3M4 20v-4h4" />,
-  documento: <path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h4" />,
-  ingranaggio: (
-    <>
-      <circle cx="12" cy="12" r="3" />
-      <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
-    </>
-  ),
-  freccia: <path d="M9 5l7 7-7 7" />,
-  persona: (
-    <>
-      <circle cx="12" cy="8" r="4" />
-      <path d="M4.5 20.5c.8-4 3.8-6 7.5-6s6.7 2 7.5 6" />
-    </>
-  ),
-  goccia: <path d="M12 3c3.6 4.3 6 7.3 6 10.5a6 6 0 0 1-12 0C6 10.3 8.4 7.3 12 3z" />,
-  chiudi: <path d="M6 6l12 12M18 6L6 18" />,
-  piu: <path d="M12 5v14M5 12h14" />,
-  meno: <path d="M5 12h14" />,
-  indietro: <path d="M15 5l-7 7 7 7" />,
-  cerca: (
-    <>
-      <circle cx="11" cy="11" r="6.5" />
-      <path d="M16 16l4.5 4.5" />
-    </>
-  ),
-  mappa: (
-    <>
-      <path d="M12 21c4.5-4.6 7-8 7-11a7 7 0 1 0-14 0c0 3 2.5 6.4 7 11z" />
-      <circle cx="12" cy="10" r="2.5" />
-    </>
-  ),
-  libretto: <path d="M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM3 8h4M3 12h4M3 16h4M10.5 15.5c.4-1.6 5.6-1.6 6 0M13.5 11.5a1.7 1.7 0 1 0 0-3.4 1.7 1.7 0 0 0 0 3.4z" />,
-  spunta: <path d="M5 12.5l4.5 4.5L19 7.5" />,
+// Icone Phosphor (licenza MIT), tutte piene; frecce e segni sono in grassetto.
+const PIENE: Record<string, Icon> = {
+  oggi: House, impegni: CalendarDots, farmaci: Pill, archivio: FolderSimple, telefono: Phone, richiama: PhoneOutgoing, fotocamera: Camera,
+  documento: FileText, ingranaggio: GearSix, persona: User, goccia: Drop, mappa: MapPin, libretto: AddressBook, stampa: Printer, email: EnvelopeSimple,
+  campana: Bell, tavolozza: Palette, scarica: DownloadSimple, guida: BookOpen, attenzione: WarningCircle, fatto: CheckCircle, orologio: Clock,
+  colazione: Coffee, pranzo: ForkKnife, cena: SunHorizon, sera: MoonStars, borsa: Tote, provetta: TestTube, ricetta: Prescription, nota: Note,
+};
+const SEGNI: Record<string, Icon> = { freccia: CaretRight, indietro: CaretLeft, chiudi: X, piu: Plus, meno: Minus, cerca: MagnifyingGlass, spunta: Check };
+const REPARTI: Record<string, Icon> = {
+  "Medicina generale": Stethoscope, Neurologia: Brain, Diabetologia: Syringe, Cardiologia: Heartbeat, Ematologia: Drop, Epatologia: Asclepius,
+  Nefrologia: DropHalf, "Laboratorio analisi": TestTube, "Radiologia / Ecografia": PersonArmsSpread, Oculistica: Eye, Altro: FirstAidKit,
 };
 
 export function Icona({ nome }: { nome: string }) {
+  const S = SEGNI[nome];
+  if (S) return <S weight="bold" aria-hidden="true" />;
+  const P = PIENE[nome] ?? FileText;
+  return <P weight="fill" aria-hidden="true" />;
+}
+
+export function IconaReparto({ s }: { s: string }) {
+  const R = REPARTI[s] ?? FirstAidKit;
+  return <R weight="fill" aria-hidden="true" />;
+}
+
+/** L'icona sul quadratino colorato. `tono` è un significato (crit, warn, ok), `colore` un colore preciso. */
+export function Segno({ nome, tono = "", colore, piccolo }: { nome: string; tono?: string; colore?: string; piccolo?: boolean }) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      {ICONE[nome]}
-    </svg>
+    <span className={`segno ${tono}${piccolo ? " piccolo" : ""}`} style={colore ? { ["--c" as string]: colore } : undefined}>
+      <Icona nome={nome} />
+    </span>
+  );
+}
+
+/** Il quadratino con l'icona e il colore del reparto. */
+export function SegnoReparto({ s }: { s: string }) {
+  return (
+    <span className="segno" style={coloreSpec(s)}>
+      <IconaReparto s={s} />
+    </span>
+  );
+}
+
+/** Titolo di una scheda con la sua icona. */
+export function Titoletto({ icona, tono, children }: { icona: string; tono?: string; children: ReactNode }) {
+  return (
+    <div className="row" style={{ gap: 10, flexWrap: "nowrap" }}>
+      <Segno nome={icona} tono={tono} piccolo />
+      <h3>{children}</h3>
+    </div>
   );
 }

@@ -1,11 +1,11 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { PRIORITA, SPECIALITA, type Documento, type Impegno } from "../../supabase/functions/_shared/tipi.ts";
 import { chiamateDi, cosaPortare, ritiroDi, scadenzaDi } from "../../supabase/functions/_shared/avvisi.ts";
 import { aggiungiGiorni, aggiungiMesi, diffGiorni, giornoBreve, giornoDi, giornoEsteso, giornoSettimana, oggi, oraDi, relativo } from "../../supabase/functions/_shared/date.ts";
 import { inputIso, isoInput, righe, useApp } from "../lib/app.tsx";
 import { uuid } from "../lib/backend.ts";
 import { fileIcs, linkGoogleCalendar, linkMappa } from "../lib/agenda.ts";
-import { Elimina, FileSalvato, Icona, Modulo, Sheet, SpecChip, StatoChip, Testata, Vuoto, coloreSpec, type Campo, type Valori } from "./ui.tsx";
+import { Elimina, FileSalvato, Icona, IconaReparto, Modulo, SegnoReparto, Sheet, SpecChip, StatoChip, Testata, Titoletto, Vuoto, coloreSpec, type Campo, type Valori } from "./ui.tsx";
 
 export function nuovoImpegno(p: Partial<Impegno> = {}): Impegno {
   return {
@@ -38,7 +38,7 @@ export function nuovoImpegno(p: Partial<Impegno> = {}): Impegno {
 const maiuscola = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 const nGiorni = (n: number) => `${n} ${n === 1 ? "giorno" : "giorni"}`;
 
-/** Colonna a sinistra della riga: il giorno dell'appuntamento, oppure quanti giorni restano per prenotare. */
+/** Colonna a destra della riga: il giorno dell'appuntamento, oppure quanti giorni restano per prenotare. */
 function Giornata({ imp }: { imp: Impegno }) {
   const { dati } = useApp();
   if (imp.stato === "da_prenotare") {
@@ -46,7 +46,7 @@ function Giornata({ imp }: { imp: Impegno }) {
     if (!sc)
       return (
         <span className="giornata">
-          <Icona nome="rubrica" />
+          <Icona nome="telefono" />
         </span>
       );
     const n = diffGiorni(oggi(), sc.giorno);
@@ -91,8 +91,9 @@ export function StatoRiga({ imp }: { imp: Impegno }) {
         )}
         {ultima && (
           <span className="muted">
-            {ch.length === 1 ? "Una chiamata" : `${ch.length} chiamate`}, l'ultima {relativo(g, giornoDi(ultima.quando))}: {ultima.esito || "nessun posto"}
-            {ultima.richiamare_il && `. Richiamare ${relativo(g, ultima.richiamare_il)}`}
+            {ultima.richiamare_il
+              ? `Richiamare ${relativo(g, ultima.richiamare_il)}`
+              : `${ch.length === 1 ? "Una chiamata" : `${ch.length} chiamate`}, l'ultima ${relativo(g, giornoDi(ultima.quando))}: ${ultima.esito || "nessun posto"}`}
           </span>
         )}
       </>
@@ -117,17 +118,14 @@ export function ImpegnoRiga({ imp }: { imp: Impegno }) {
   const mancanti = imp.tipo === "visita" && imp.stato !== "fatto" ? dati.impegni.filter((e) => e.per_visita_id === imp.id && e.stato !== "annullato" && e.stato !== "fatto").length : 0;
   return (
     <button className="voce" onClick={() => apri({ k: "impegno", id: imp.id })}>
-      <Giornata imp={imp} />
-      <span className="costola" style={coloreSpec(imp.specialita)} />
+      <SegnoReparto s={imp.specialita} />
       <span className="testo">
         <b>{imp.titolo || "(senza titolo)"}</b>
         <StatoRiga imp={imp} />
         {visita && !scadenzaDi(imp, dati) && <span className="muted">Serve per: {visita.titolo}</span>}
         {mancanti > 0 && <span className="t-warn">{mancanti === 1 ? "Un esame da fare prima" : `${mancanti} esami da fare prima`}</span>}
       </span>
-      <span className="vai">
-        <Icona nome="freccia" />
-      </span>
+      <Giornata imp={imp} />
     </button>
   );
 }
@@ -183,7 +181,7 @@ export function SchermataImpegni({ inizio = "da_prenotare" }: { inizio?: Filtro 
           ["fatto", "Fatti"],
         ]}
       />
-      <div className="foglio-pagina" style={{ gap: 20 }}>
+      <div className="corpo" style={{ gap: 20 }}>
         {specUsate.length > 1 && (
           <select className="filtro-reparto" aria-label="Reparto" value={spec} onChange={(e) => setSpec(e.target.value)}>
             <option value="Tutte">Tutti i reparti</option>
@@ -241,6 +239,21 @@ function aggiungiAlCalendario(imp: Impegno) {
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 
+/** La data che conta, in grande, con l'icona del reparto. */
+function Eroe({ imp, quando, children }: { imp: Impegno; quando: string; children: ReactNode }) {
+  return (
+    <div className="eroe">
+      <div className="sopra">
+        <div className="testi">
+          <span className="quando">{quando}</span>
+          {children}
+        </div>
+        <IconaReparto s={imp.specialita} />
+      </div>
+    </div>
+  );
+}
+
 export function DettaglioImpegno({ id }: { id: string }) {
   const { dati, apri, salva, elimina, chiudi, backend } = useApp();
   const imp = dati.impegni.find((i) => i.id === id);
@@ -273,29 +286,17 @@ export function DettaglioImpegno({ id }: { id: string }) {
         </div>
       }
     >
-      <div className="stack" style={{ gap: 6 }}>
+      <div className="stack" style={{ gap: 8 }}>
         {imp.stato === "prenotato" && imp.data ? (
-          <>
-            <span className="prossimo">
-              <span className="quando" style={{ fontSize: "1.6rem" }}>
-                <span className="evid">
-                  {maiuscola(giornoEsteso(giornoDi(imp.data)))} alle {oraDi(imp.data)}
-                </span>
-              </span>
-            </span>
+          <Eroe imp={imp} quando={`${maiuscola(giornoEsteso(giornoDi(imp.data)))} alle ${oraDi(imp.data)}`}>
             <span>{[relativo(g, giornoDi(imp.data)), imp.luogo].filter(Boolean).join(", ").replace(/^./, (x) => x.toUpperCase())}</span>
-          </>
+          </Eroe>
         ) : sc ? (
-          <>
-            <span className="prossimo">
-              <span className="quando" style={{ fontSize: "1.6rem" }}>
-                <span className="evid">Entro il {giornoBreve(sc.giorno, g)}</span>
-              </span>
-            </span>
+          <Eroe imp={imp} quando={`Entro il ${giornoBreve(sc.giorno, g)}`}>
             <span>
               {diffGiorni(g, sc.giorno) < 0 ? `In ritardo di ${nGiorni(-diffGiorni(g, sc.giorno))}` : `Restano ${nGiorni(diffGiorni(g, sc.giorno))}`}{sc.motivo !== "data limite" && `: ${sc.motivo}`}
             </span>
-          </>
+          </Eroe>
         ) : (
           <>
             {imp.data && <span>Fatto il {giornoBreve(giornoDi(imp.data), g)}{imp.luogo && `, ${imp.luogo}`}</span>}
@@ -314,7 +315,7 @@ export function DettaglioImpegno({ id }: { id: string }) {
       {imp.stato === "da_prenotare" && (
         <div className="stack" style={{ gap: 8 }}>
           <button className="primary big" onClick={() => apri({ k: "chiamata", id: imp.id })}>
-            <Icona nome="rubrica" /> Sto chiamando per prenotare
+            <Icona nome="telefono" /> Sto chiamando per prenotare
           </button>
           <div className="row">
             <button className="grow" onClick={() => apri({ k: "prenotato", impegnoId: imp.id, contattoId: null })}>
@@ -341,7 +342,7 @@ export function DettaglioImpegno({ id }: { id: string }) {
             )}
             {contatto?.telefono && (
               <a className="btn" href={"tel:" + contatto.telefono.replace(/[^\d+]/g, "")}>
-                <Icona nome="rubrica" /> Chiama
+                <Icona nome="telefono" /> Chiama
               </a>
             )}
             {!docs.some((d) => d.tipo === "Prenotazione") && (
@@ -351,7 +352,7 @@ export function DettaglioImpegno({ id }: { id: string }) {
             )}
           </div>
           <button className="primary big" onClick={() => apri({ k: "fatto", impegnoId: imp.id })}>
-            <Icona nome="spunta" /> {imp.tipo === "visita" ? "Visita fatta" : "Esame fatto"}
+            <Icona nome="fatto" /> {imp.tipo === "visita" ? "Visita fatta" : "Esame fatto"}
           </button>
         </div>
       )}
@@ -374,13 +375,13 @@ export function DettaglioImpegno({ id }: { id: string }) {
 
       {prep.length > 0 && imp.stato !== "fatto" && (
         <div className="alert">
-          <h3>Prima {imp.tipo === "visita" ? "della visita" : "dell'esame"}</h3>
+          <Titoletto icona="attenzione" tono="warn">Prima {imp.tipo === "visita" ? "della visita" : "dell'esame"}</Titoletto>
           <ul className="check">{prep.map((x) => <li key={x}>{x}</li>)}</ul>
         </div>
       )}
       {(imp.tipo === "visita" || port.length > 0) && imp.stato !== "fatto" && (
         <div className="card">
-          <h3>Da portare</h3>
+          <Titoletto icona="borsa">Da portare</Titoletto>
           {port.length ? (
             <div className="stack" style={{ gap: 4 }}>
               {port.map((x, i) => (
@@ -413,7 +414,7 @@ export function DettaglioImpegno({ id }: { id: string }) {
       {imp.tipo === "visita" && (imp.stato !== "fatto" || esami.length > 0) && (
         <div className="card">
           <div className="row between">
-            <h3>Esami da fare prima</h3>
+            <Titoletto icona="provetta" tono="ok">Esami da fare prima</Titoletto>
             <button
               className="link"
               onClick={() => apri({ k: "formImpegno", titolo: "Esame richiesto", iniziale: { tipo: "esame", per_visita_id: imp.id, specialita: "Laboratorio analisi" } })}
@@ -441,7 +442,7 @@ export function DettaglioImpegno({ id }: { id: string }) {
 
       {storico.length > 0 && (
         <div className="card">
-          <h3>Chiamate</h3>
+          <Titoletto icona="telefono">Chiamate</Titoletto>
           <div className="timeline">
             {storico
               .slice()
@@ -459,7 +460,7 @@ export function DettaglioImpegno({ id }: { id: string }) {
 
       {(imp.nre || imp.priorita || imp.data_ricetta || imp.ricetta_path) && (
         <div className="card">
-          <h3>Ricetta</h3>
+          <Titoletto icona="ricetta">Ricetta</Titoletto>
           {imp.nre && <span>Codice (NRE): <b>{imp.nre}</b></span>}
           {imp.priorita && <span>Priorità {imp.priorita}. {PRIORITA[imp.priorita]}</span>}
           {imp.data_ricetta && <span>Fatta il {giornoBreve(imp.data_ricetta, g)}{imp.prescrittore && ` da ${imp.prescrittore}`}</span>}
@@ -470,7 +471,7 @@ export function DettaglioImpegno({ id }: { id: string }) {
 
       {docs.length > 0 && (
         <div className="card">
-          <h3>Documenti</h3>
+          <Titoletto icona="documento" tono="warn">Documenti</Titoletto>
           {docs.map((d) => (
             <button key={d.id} className="link" onClick={() => apri({ k: "documento", id: d.id })}>
               <Icona nome="documento" /> {d.titolo}
@@ -480,7 +481,7 @@ export function DettaglioImpegno({ id }: { id: string }) {
       )}
       {imp.note && (
         <div className="card">
-          <h3>Note</h3>
+          <Titoletto icona="nota">Note</Titoletto>
           <span style={{ whiteSpace: "pre-wrap" }}>{imp.note}</span>
         </div>
       )}

@@ -11,8 +11,7 @@
     "test:app": "node test/e2e/app.cjs"
   },
   "dependencies": {
-    "@fontsource-variable/red-hat-display": "^6.0.0",
-    "@fontsource/atkinson-hyperlegible": "^6.0.0",
+    "@fontsource-variable/figtree": "^6.0.0",
     "@phosphor-icons/react": "^2.1.10",
     "@supabase/supabase-js": "^2.100.0",
     "react": "^19.1.0",

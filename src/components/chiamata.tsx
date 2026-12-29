@@ -5,7 +5,7 @@ import { aggiungiGiorni, aggiungiMesi, giornoBreve, giornoDi, giornoSettimana, o
 import { copia, inputIso, isoInput, useApp } from "../lib/app.tsx";
 import { uuid } from "../lib/backend.ts";
 import { nuovoImpegno } from "./impegni.tsx";
-import { Icona, Modulo, Sheet, type Campo } from "./ui.tsx";
+import { Icona, IconaReparto, Modulo, Segno, Sheet, type Campo } from "./ui.tsx";
 import { ScattaFoglio } from "./prenotazione.tsx";
 
 /** Schermata a caratteri grandi da tenere aperta durante la telefonata. */
@@ -42,31 +42,33 @@ export function SchermataChiamata({ id }: { id: string }) {
           </div>
           <h1 style={{ overflowWrap: "anywhere" }}>{imp.titolo}</h1>
           {sc && (
-            <div className="stack" style={{ gap: 4 }}>
-              <span className="prossimo">
-                <span className="quando" style={{ fontSize: "1.45rem" }}>
-                  <span className="evid">Entro il {giornoBreve(sc.giorno, g)}</span>
-                </span>
-              </span>
-              <span>Se propongono una data dopo, è troppo tardi{sc.motivo !== "data limite" && `: ${sc.motivo}`}.</span>
+            <div className="eroe">
+              <div className="sopra">
+                <div className="testi">
+                  <span className="quando">Entro il {giornoBreve(sc.giorno, g)}</span>
+                  <span>Se propongono una data dopo, è troppo tardi{sc.motivo !== "data limite" && `: ${sc.motivo}`}.</span>
+                </div>
+                <IconaReparto s={imp.specialita} />
+              </div>
             </div>
           )}
         </header>
 
-        <div className="foglio-pagina">
+        <div className="corpo">
           {strutture.length > 0 ? (
             <section>
               <h2>Numeri</h2>
               <div className="voci">
                 {strutture.map((c) => (
                   <div className="voce" key={c.id}>
+                    <Segno nome="telefono" />
                     <div className="testo">
                       <b>{c.nome}</b>
                       {c.orari && <span className="muted">{c.orari}</span>}
                       <div className="row" style={{ gap: "0 18px" }}>
                         {c.telefono && (
                           <a className="phone" href={"tel:" + c.telefono.replace(/[^\d+]/g, "")}>
-                            <Icona nome="rubrica" /> {c.telefono}
+                            <Icona nome="telefono" /> {c.telefono}
                           </a>
                         )}
                         {c.sito && (
@@ -88,7 +90,7 @@ export function SchermataChiamata({ id }: { id: string }) {
 
           <section>
             <h2>Cosa ti chiedono</h2>
-            <div>
+            <div className="gruppo">
               {righe
                 .filter(([, v]) => v)
                 .map(([k, v, c]) => (
@@ -115,7 +117,7 @@ export function SchermataChiamata({ id }: { id: string }) {
           {storico.length > 0 && (
             <section>
               <h2>Chiamate già fatte</h2>
-              <div className="timeline">
+              <div className="timeline card">
                 {storico
                   .slice()
                   .reverse()

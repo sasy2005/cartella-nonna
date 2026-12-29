@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useApp } from "../lib/app.tsx";
-import { Icona, Modulo, Sheet, type Campo } from "./ui.tsx";
+import { Icona, Modulo, Segno, Sheet, Titoletto, type Campo } from "./ui.tsx";
 import { CardNotifiche } from "./notifiche.tsx";
 import { TEMI, leggiTema, salvaTema, type Aspetto, type Tema } from "../lib/tema.ts";
 
@@ -12,7 +12,7 @@ function CardAspetto() {
   };
   return (
     <div className="card">
-      <h3>Colore della cartellina</h3>
+      <Titoletto icona="tavolozza">Colori dell'app</Titoletto>
       <div className="temi">
         {TEMI.map((t) => (
           <button key={t.id} aria-pressed={scelta.tema === t.id} onClick={() => cambia(t.id, scelta.aspetto)}>
@@ -86,15 +86,13 @@ export function SchermataImpostazioni() {
       <div className="voci">
         {(
           [
-            ["persona", "Dati della nonna", "Codice fiscale, tessera, esenzioni", () => apri({ k: "profilo" })],
-            ["libretto", "Rubrica", "Il CUP e i medici", () => apri({ k: "rubrica" })],
-            ["documento", "Come funziona l'app", "Guida breve con le foto", () => (location.href = "./guida.html")],
-          ] as [string, string, string, () => void][]
-        ).map(([icona, t, d, azione]) => (
-          <button key={t} className="voce" style={{ alignItems: "center" }} onClick={azione}>
-            <span className="segno">
-              <Icona nome={icona} />
-            </span>
+            ["persona", "", "Dati della nonna", "Codice fiscale, tessera, esenzioni", () => apri({ k: "profilo" })],
+            ["libretto", "#0f766e", "Rubrica", "Il CUP e i medici", () => apri({ k: "rubrica" })],
+            ["guida", "#b45309", "Come funziona l'app", "Guida breve con le foto", () => (location.href = "./guida.html")],
+          ] as [string, string, string, string, () => void][]
+        ).map(([icona, colore, t, d, azione]) => (
+          <button key={t} className="voce" onClick={azione}>
+            <Segno nome={icona} colore={colore} />
             <span className="testo">
               <b>{t}</b>
               <span className="muted">{d}</span>
@@ -111,7 +109,7 @@ export function SchermataImpostazioni() {
       <CardAspetto />
 
       <div className="card">
-        <h3>Copia di sicurezza</h3>
+        <Titoletto icona="scarica" tono="ok">Copia di sicurezza</Titoletto>
         <p className="small muted">Scarica tutti i dati (senza le foto) in un file. {backend.modalita === "cloud" && "Le foto restano su Supabase."}</p>
         <button onClick={backup}>Scarica i dati</button>
       </div>

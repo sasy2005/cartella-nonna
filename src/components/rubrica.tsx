@@ -1,12 +1,13 @@
 import { SPECIALITA, type Contatto } from "../../supabase/functions/_shared/tipi.ts";
 import { useApp } from "../lib/app.tsx";
 import { uuid } from "../lib/backend.ts";
-import { Elimina, Icona, Modulo, Sheet, type Campo } from "./ui.tsx";
+import { Elimina, Icona, Modulo, Segno, SegnoReparto, Sheet, type Campo } from "./ui.tsx";
 
 function Riga({ c }: { c: Contatto }) {
   const { apri } = useApp();
   return (
-    <div className="voce">
+    <div className="voce" style={{ alignItems: "flex-start" }}>
+      {c.tipo === "medico" ? <SegnoReparto s={c.specialita} /> : <Segno nome="telefono" />}
       <span className="testo">
         <b>{c.nome}</b>
         {c.tipo === "medico" && <span className="muted">{c.specialita}</span>}
@@ -15,7 +16,7 @@ function Riga({ c }: { c: Contatto }) {
         <span className="row" style={{ gap: "0 18px" }}>
           {c.telefono && (
             <a className="phone" href={"tel:" + c.telefono.replace(/[^\d+]/g, "")}>
-              <Icona nome="rubrica" /> {c.telefono}
+              <Icona nome="telefono" /> {c.telefono}
             </a>
           )}
           {c.email && <a href={"mailto:" + c.email}>{c.email}</a>}
@@ -24,11 +25,11 @@ function Riga({ c }: { c: Contatto }) {
               Prenota online
             </a>
           )}
+          <button className="link" aria-label={"Modifica " + c.nome} onClick={() => apri({ k: "contatto", id: c.id })}>
+            Modifica
+          </button>
         </span>
       </span>
-      <button className="mini" aria-label={"Modifica " + c.nome} onClick={() => apri({ k: "contatto", id: c.id })}>
-        Modifica
-      </button>
     </div>
   );
 }
