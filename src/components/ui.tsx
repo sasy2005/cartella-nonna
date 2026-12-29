@@ -1,30 +1,93 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { COLORE_SPECIALITA, type Impegno } from "../../supabase/functions/_shared/tipi.ts";
 import { useApp } from "../lib/app.tsx";
 
-export function Sheet({ titolo, children, sopra }: { titolo: ReactNode; children: ReactNode; sopra?: ReactNode }) {
-  const { chiudi } = useApp();
+/** C'è un modulo con modifiche non salvate? Serve a non perderle toccando fuori per sbaglio. */
+let daSalvare = false;
+
+export function Sheet({ titolo, children, sopra }: { titolo: string; children: ReactNode; sopra?: ReactNode }) {
+  const { chiudi, toast } = useApp();
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const prima = document.activeElement as HTMLElement | null;
+    if (!ref.current?.contains(prima)) ref.current?.focus({ preventScroll: true });
+    return () => prima?.focus?.({ preventScroll: true });
+  }, []);
+  const fuori = () => (daSalvare ? toast("Hai scritto qualcosa: premi Salva, oppure la X per uscire") : chiudi());
   return (
-    <div className="scrim" onClick={(e) => e.target === e.currentTarget && chiudi()}>
-      <div className="sheet" role="dialog" aria-modal="true">
-        <div className="maniglia" aria-hidden="true" />
-        <div className="row between">
-          <div className="grow">{sopra}</div>
-          <button className="ghost" onClick={() => chiudi()}>
-            Chiudi
+    <div className="scrim" onClick={(e) => e.target === e.currentTarget && fuori()} onKeyDown={(e) => e.key === "Escape" && fuori()}>
+      <div className="sheet" role="dialog" aria-modal="true" aria-label={titolo} tabIndex={-1} ref={ref}>
+        <div className="sheet-testa">
+          <div className="grow">
+            <h2>{titolo}</h2>
+            {sopra}
+          </div>
+          <button className="tondo" onClick={() => chiudi()} aria-label="Chiudi">
+            <Icona nome="chiudi" />
           </button>
         </div>
-        {typeof titolo === "string" ? <h2>{titolo}</h2> : titolo}
         {children}
       </div>
     </div>
   );
 }
 
+/** Testata sulla cartellina: titolo, un'azione a destra e, se servono, le linguette. */
+export function Testata<T extends string>({
+  titolo,
+  azione,
+  linguette,
+  attiva,
+  scegli,
+}: {
+  titolo: string;
+  azione?: ReactNode;
+  linguette?: [T, string, number?][];
+  attiva?: T;
+  scegli?: (t: T) => void;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (el && ref.current) ref.current.scrollLeft = el.offsetLeft - (ref.current.clientWidth - el.offsetWidth) / 2;
+  }, [attiva]);
+  return (
+    <header className={"testata" + (linguette ? " con-linguette" : "")}>
+      <div className="riga">
+        <h1>{titolo}</h1>
+        {azione}
+      </div>
+      {linguette && (
+        <div className="linguette" ref={ref}>
+          {linguette.map(([k, l, n]) => (
+            <button key={k} aria-pressed={attiva === k} onClick={() => scegli?.(k)}>
+              {l} {n ? <b>{n}</b> : null}
+            </button>
+          ))}
+        </div>
+      )}
+    </header>
+  );
+}
+
+export function coloreSpec(s: string) {
+  return { ["--c" as string]: COLORE_SPECIALITA[s] ?? COLORE_SPECIALITA.Altro };
+}
+
+/** Pulsante "Elimina" con conferma: il secondo tocco elimina davvero. */
+export function Elimina({ testo, onElimina, className = "" }: { testo: string; onElimina: () => void | Promise<void>; className?: string }) {
+  const [conferma, setConferma] = useState(false);
+  return (
+    <button type="button" className={"danger " + className} onClick={() => (conferma ? onElimina() : setConferma(true))} onBlur={() => setConferma(false)}>
+      {conferma ? "Sì, elimina" : testo}
+    </button>
+  );
+}
+
 export function SpecChip({ s }: { s: string }) {
   return (
     <span className="chip">
-      <span className="dot" style={{ ["--c" as string]: COLORE_SPECIALITA[s] ?? COLORE_SPECIALITA.Altro }} />
+      <span className="dot" style={coloreSpec(s)} />
       {s}
     </span>
   );
@@ -75,7 +138,11 @@ export function Modulo({
   const [v, setV] = useState<Valori>(iniziali);
   const [salvo, setSalvo] = useState(false);
   const campi = typeof campiDa === "function" ? campiDa(v) : campiDa;
-  const set = (k: string, x: string | boolean) => setV((o) => ({ ...o, [k]: x }));
+  const set = (k: string, x: string | boolean) => {
+    daSalvare = true;
+    setV((o) => ({ ...o, [k]: x }));
+  };
+  useEffect(() => () => void (daSalvare = false), []);
   return (
     <form
       className="stack"
@@ -97,7 +164,7 @@ export function Modulo({
               <input id={id} type="checkbox" checked={Boolean(v[c.k])} onChange={(e) => set(c.k, e.target.checked)} />
               <span>
                 {c.l}
-                {c.hint && <span className="hint"> · {c.hint}</span>}
+                {c.hint && <span className="hint"> ({c.hint})</span>}
               </span>
             </label>
           );
@@ -138,9 +205,11 @@ export function Modulo({
           </label>
         );
       })}
-      <button className="primary big" type="submit" disabled={salvo}>
-        {salvo ? "Salvo…" : etichetta}
-      </button>
+      <div className="salva-fisso">
+        <button className="primary big" type="submit" disabled={salvo}>
+          {salvo ? "Salvo…" : etichetta}
+        </button>
+      </div>
       {extra}
     </form>
   );
@@ -183,7 +252,7 @@ export function Miniatura({ path, tipo }: { path: string | null; tipo: string })
     };
   }, [backend, path, tipo]);
   if (url) return <img src={url} alt="" loading="lazy" />;
-  return <span>{tipo.includes("pdf") ? "PDF" : path ? "…" : "Senza foto"}</span>;
+  return tipo.includes("pdf") ? <span>PDF</span> : <Icona nome="documento" />;
 }
 
 export const ICONE: Record<string, ReactNode> = {
@@ -201,12 +270,7 @@ export const ICONE: Record<string, ReactNode> = {
     </>
   ),
   rubrica: <path d="M5 4h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a1 1 0 0 1-1 1A17 17 0 0 1 4 5a1 1 0 0 1 1-1z" />,
-  archivio: (
-    <>
-      <rect x="3" y="4" width="18" height="5" rx="1" />
-      <path d="M5 9v10h14V9M10 13h4" />
-    </>
-  ),
+  archivio: <path d="M3 7a1 1 0 0 1 1-1h5l2 2.5h9a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" />,
   fotocamera: (
     <>
       <path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" />
@@ -222,6 +286,30 @@ export const ICONE: Record<string, ReactNode> = {
     </>
   ),
   freccia: <path d="M9 5l7 7-7 7" />,
+  persona: (
+    <>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4.5 20.5c.8-4 3.8-6 7.5-6s6.7 2 7.5 6" />
+    </>
+  ),
+  goccia: <path d="M12 3c3.6 4.3 6 7.3 6 10.5a6 6 0 0 1-12 0C6 10.3 8.4 7.3 12 3z" />,
+  chiudi: <path d="M6 6l12 12M18 6L6 18" />,
+  piu: <path d="M12 5v14M5 12h14" />,
+  meno: <path d="M5 12h14" />,
+  indietro: <path d="M15 5l-7 7 7 7" />,
+  cerca: (
+    <>
+      <circle cx="11" cy="11" r="6.5" />
+      <path d="M16 16l4.5 4.5" />
+    </>
+  ),
+  mappa: (
+    <>
+      <path d="M12 21c4.5-4.6 7-8 7-11a7 7 0 1 0-14 0c0 3 2.5 6.4 7 11z" />
+      <circle cx="12" cy="10" r="2.5" />
+    </>
+  ),
+  libretto: <path d="M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM3 8h4M3 12h4M3 16h4M10.5 15.5c.4-1.6 5.6-1.6 6 0M13.5 11.5a1.7 1.7 0 1 0 0-3.4 1.7 1.7 0 0 0 0 3.4z" />,
   spunta: <path d="M5 12.5l4.5 4.5L19 7.5" />,
 };
 

@@ -1,68 +1,77 @@
-import { useState } from "react";
 import { SPECIALITA, type Contatto } from "../../supabase/functions/_shared/tipi.ts";
 import { useApp } from "../lib/app.tsx";
 import { uuid } from "../lib/backend.ts";
-import { Modulo, Sheet, SpecChip, Vuoto, type Campo } from "./ui.tsx";
+import { Elimina, Icona, Modulo, Sheet, type Campo } from "./ui.tsx";
+
+function Riga({ c }: { c: Contatto }) {
+  const { apri } = useApp();
+  return (
+    <div className="voce">
+      <span className="testo">
+        <b>{c.nome}</b>
+        {c.tipo === "medico" && <span className="muted">{c.specialita}</span>}
+        {c.orari && <span className="muted">{c.orari}</span>}
+        {c.note && <span className="muted">{c.note}</span>}
+        <span className="row" style={{ gap: "0 18px" }}>
+          {c.telefono && (
+            <a className="phone" href={"tel:" + c.telefono.replace(/[^\d+]/g, "")}>
+              <Icona nome="rubrica" /> {c.telefono}
+            </a>
+          )}
+          {c.email && <a href={"mailto:" + c.email}>{c.email}</a>}
+          {c.sito && (
+            <a href={c.sito} target="_blank" rel="noreferrer">
+              Prenota online
+            </a>
+          )}
+        </span>
+      </span>
+      <button className="mini" aria-label={"Modifica " + c.nome} onClick={() => apri({ k: "contatto", id: c.id })}>
+        Modifica
+      </button>
+    </div>
+  );
+}
 
 export function SchermataRubrica() {
   const { dati, apri } = useApp();
   const strutture = dati.contatti.filter((c) => c.tipo === "struttura");
   const medici = dati.contatti.filter((c) => c.tipo === "medico").sort((a, b) => a.specialita.localeCompare(b.specialita));
-  const Card = ({ c }: { c: Contatto }) => (
-    <div className="card">
-      <div className="row between" style={{ alignItems: "flex-start" }}>
-        <h3 className="grow">{c.nome}</h3>
-        <button className="ghost mini" onClick={() => apri({ k: "contatto", id: c.id })}>
-          Modifica
-        </button>
-      </div>
-      {c.telefono && (
-        <a className="phone" style={{ fontSize: "1.3rem" }} href={"tel:" + c.telefono.replace(/[^\d+]/g, "")}>
-          {c.telefono}
-        </a>
-      )}
-      {c.email && (
-        <a className="small" href={"mailto:" + c.email}>
-          {c.email}
-        </a>
-      )}
-      {c.orari && <span className="small muted">{c.orari}</span>}
-      {c.note && <span className="small">{c.note}</span>}
-      <div className="row">
-        <SpecChip s={c.specialita} />
-        {c.sito && (
-          <a className="small" href={c.sito} target="_blank" rel="noreferrer">
-            Sito →
-          </a>
-        )}
-      </div>
-    </div>
-  );
   return (
-    <>
-      <div className="top">
-        <h1>Rubrica</h1>
-        <button className="primary" onClick={() => apri({ k: "contatto" })}>
-          + Contatto
-        </button>
-      </div>
+    <Sheet titolo="Rubrica">
       <section>
-        <h2>Numeri per prenotare</h2>
-        <p className="small muted">Il CUP e i siti per prenotare online: li ritrovi in “Sto chiamando”.</p>
-        {strutture.length ? strutture.map((c) => <Card key={c.id} c={c} />) : <Vuoto>Aggiungi il numero del CUP.</Vuoto>}
+        <h3>Per prenotare</h3>
+        {strutture.length ? (
+          <div className="voci">
+            {strutture.map((c) => (
+              <Riga key={c.id} c={c} />
+            ))}
+          </div>
+        ) : (
+          <p className="muted">Aggiungi il numero del CUP: lo ritrovi quando premi “Sto chiamando”.</p>
+        )}
       </section>
       <section>
-        <h2>Medici</h2>
-        <p className="small muted">Metti almeno il medico di base (reparto “Medicina generale”) con la sua email: così dai Farmaci gli mandi la richiesta delle ricette già scritta.</p>
-        {medici.length ? medici.map((c) => <Card key={c.id} c={c} />) : <Vuoto>Aggiungi il medico di base e gli specialisti.</Vuoto>}
+        <h3>Medici</h3>
+        {medici.length ? (
+          <div className="voci">
+            {medici.map((c) => (
+              <Riga key={c.id} c={c} />
+            ))}
+          </div>
+        ) : (
+          <p className="muted">Aggiungi il medico di base con la sua email: dai Farmaci gli mandi la richiesta delle ricette già scritta.</p>
+        )}
       </section>
-    </>
+      <button className="big" onClick={() => apri({ k: "contatto" })}>
+        <Icona nome="piu" /> Aggiungi un contatto
+      </button>
+    </Sheet>
   );
 }
 
 export function FormContatto({ id }: { id?: string }) {
   const { dati, salva, elimina, chiudi } = useApp();
-  const [conferma, setConferma] = useState(false);
   const trovato = dati.contatti.find((x) => x.id === id);
   const c: Contatto = trovato ? { ...trovato, email: trovato.email ?? "" } : { id: uuid(), nome: "", tipo: "medico", specialita: "Medicina generale", telefono: "", email: "", orari: "", sito: "", note: "" };
   const campi: Campo[] = [
@@ -96,22 +105,13 @@ export function FormContatto({ id }: { id?: string }) {
         }}
         extra={
           id &&
-          (conferma ? (
-            <button
-              type="button"
-              className="danger"
-              onClick={async () => {
-                await elimina("contatti", c.id);
-                chiudi();
-              }}
-            >
-              Sì, elimina
-            </button>
-          ) : (
-            <button type="button" className="danger" onClick={() => setConferma(true)}>
-              Elimina contatto
-            </button>
-          ))
+          <Elimina
+            testo="Elimina contatto"
+            onElimina={async () => {
+              await elimina("contatti", c.id);
+              chiudi();
+            }}
+          />
         }
       />
     </Sheet>

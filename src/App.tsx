@@ -16,14 +16,15 @@ import { leggiCacheDati, memoriaLogin } from "./lib/memoria.ts";
 import { FormContatto, SchermataRubrica } from "./components/rubrica.tsx";
 import { DettaglioDocumento, FormDocumento, SchermataArchivio } from "./components/archivio.tsx";
 import { FormProfilo, SchermataImpostazioni } from "./components/impostazioni.tsx";
+import { SchermataAggiungi } from "./components/aggiungi.tsx";
+import { DettaglioValore } from "./components/esami.tsx";
 import { Icona } from "./components/ui.tsx";
 
-type Scheda = "oggi" | "impegni" | "farmaci" | "rubrica" | "archivio";
+type Scheda = "oggi" | "impegni" | "farmaci" | "archivio";
 const SCHEDE: [Scheda, string][] = [
   ["oggi", "Oggi"],
   ["impegni", "Visite"],
   ["farmaci", "Farmaci"],
-  ["rubrica", "Rubrica"],
   ["archivio", "Archivio"],
 ];
 
@@ -43,7 +44,10 @@ function Vista1({ v }: { v: Vista }) {
     case "prenotato": return <SchermataPrenotato impegnoId={v.impegnoId} contattoId={v.contattoId} />;
     case "fatto": return <SchermataFatto impegnoId={v.impegnoId} />;
     case "prossimo": return <SchermataProssimo visitaId={v.visitaId} />;
-    case "ricetta": return <SchermataRicetta perVisitaId={v.perVisitaId} />;
+    case "ricetta": return <SchermataRicetta perVisitaId={v.perVisitaId} statoIniziale={v.stato} />;
+    case "aggiungi": return <SchermataAggiungi />;
+    case "rubrica": return <SchermataRubrica />;
+    case "valore": return <DettaglioValore nome={v.nome} />;
     case "contatto": return <FormContatto id={v.id} />;
     case "documento": return <DettaglioDocumento id={v.id} />;
     case "formDocumento": return <FormDocumento iniziale={v.iniziale} file={v.file} />;
@@ -104,25 +108,33 @@ function Guscio() {
   };
   return (
     <>
-      <main className="wrap" aria-hidden={cima?.k === "chiamata" ? true : undefined}>
+      <main className="wrap" inert={Boolean(cima)}>
         {scheda === "oggi" && <SchermataOggi />}
         {scheda === "impegni" && <SchermataImpegni key={inizioVisite.n} inizio={inizioVisite.f} />}
         {scheda === "farmaci" && <SchermataFarmaci />}
-        {scheda === "rubrica" && <SchermataRubrica />}
         {scheda === "archivio" && <SchermataArchivio />}
       </main>
-      <nav className="tabs" aria-label="Sezioni">
+      <nav className="tabs" inert={Boolean(cima)} aria-label="Sezioni">
         <div className="in">
-          {SCHEDE.map(([k, l]) => (
+          {[...SCHEDE.slice(0, 2), null, ...SCHEDE.slice(2)].map((x) => {
+            if (!x)
+              return (
+                <button key="piu" className="piu" aria-label="Aggiungi" onClick={() => apri({ k: "aggiungi" })}>
+                  <span className="tondo">
+                    <Icona nome="piu" />
+                  </span>
+                </button>
+              );
+            const [k, l] = x;
+            const n = k === "oggi" ? urgenti : k === "impegni" ? daPrenotare : 0;
+            return (
             <button key={k} onClick={() => vai(k)} aria-current={scheda === k ? "page" : undefined}>
               <Icona nome={k} />
-              <span>
-                {l}
-                {k === "oggi" && urgenti > 0 && <span className="badge">{urgenti}</span>}
-                {k === "impegni" && daPrenotare > 0 && <span className="badge" style={{ background: "var(--warn)" }}>{daPrenotare}</span>}
-              </span>
+              <span>{l}</span>
+              {n > 0 && <span className="badge">{n}<span className="solo-voce"> {k === "oggi" ? "urgenti" : "da prenotare"}</span></span>}
             </button>
-          ))}
+            );
+          })}
         </div>
       </nav>
       {/* Si mostra solo la schermata in cima, tranne "Sto chiamando" che resta sotto a esito/prenotato */}
@@ -141,10 +153,17 @@ function Login() {
   const [err, setErr] = useState("");
   const [attendi, setAttendi] = useState(false);
   return (
-    <main className="wrap" style={{ maxWidth: 420 }}>
+    <main className="wrap">
+      <header className="testata" style={{ paddingTop: "18vh", paddingBottom: 28 }}>
+        <h1>
+          Cartella
+          <br />
+          della <span className="evid">Nonna</span>
+        </h1>
+      </header>
       <form
-        className="stack"
-        style={{ marginTop: 40 }}
+        className="foglio-pagina"
+        style={{ gap: 18 }}
         onSubmit={async (e) => {
           e.preventDefault();
           setAttendi(true);
@@ -161,7 +180,6 @@ function Login() {
           setAttendi(false);
         }}
       >
-        <h1>Cartella della Nonna</h1>
         <p className="muted">Entra con l'account che ti hanno creato.</p>
         <label htmlFor="email">
           Email
@@ -171,7 +189,7 @@ function Login() {
           Password
           <input id="pw" type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} required />
         </label>
-        {err && <div className="alert urgente">{err}</div>}
+        {err && <div className="alert urgente" role="alert">{err}</div>}
         <button className="primary big" disabled={attendi}>
           {attendi ? "Entro…" : "Entra"}
         </button>
@@ -183,8 +201,11 @@ function Login() {
 function Caricamento({ testo }: { testo: string }) {
   return (
     <main className="wrap">
-      <div className="row" style={{ marginTop: 60, justifyContent: "center" }}>
-        <div className="spinner" /> {testo}
+      <header className="testata"><div className="riga" /></header>
+      <div className="foglio-pagina">
+        <div className="row" role="status">
+          <div className="spinner" /> {testo}
+        </div>
       </div>
     </main>
   );
@@ -234,12 +255,14 @@ export function App() {
   if (CLOUD && !sessione) return <Login />;
   if (errore)
     return (
-      <main className="wrap stack">
-        <h1>Qualcosa non va</h1>
+      <main className="wrap">
+        <header className="testata"><h1>L'app non riesce ad aprire i dati</h1></header>
+        <div className="foglio-pagina" style={{ gap: 16 }}>
         <div className="alert urgente">{errore}</div>
         <p className="muted">Se hai appena creato l'account, controlla che la tua email sia nella tabella “membri” (vedi GUIDA.md).</p>
         <button onClick={(e) => { e.currentTarget.textContent = "Riprovo…"; e.currentTarget.disabled = true; location.reload(); }}>Riprova</button>
         {CLOUD && <button onClick={() => supabase().auth.signOut().then(() => location.reload())}>Esci</button>}
+        </div>
       </main>
     );
   if (!stato) return <Caricamento testo="Carico i dati…" />;

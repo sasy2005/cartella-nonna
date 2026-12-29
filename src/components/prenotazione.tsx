@@ -4,7 +4,7 @@ import { oggi } from "../../supabase/functions/_shared/date.ts";
 import { blobBase64, comprimiImmagine, useApp } from "../lib/app.tsx";
 import { altreDateDaFoglio, daFoglio } from "../lib/foglio.ts";
 import { uuid, type LetturaPrenotazione } from "../lib/backend.ts";
-import { Sheet } from "./ui.tsx";
+import { Icona, Sheet } from "./ui.tsx";
 
 export interface FoglioLetto {
   /** Campi della visita ricavati dal foglio (vuoto se la lettura non è riuscita). */
@@ -75,7 +75,7 @@ export function ScattaFoglio({ imp, fatto, salta }: { imp: Partial<Impegno>; fat
       <input ref={foto} type="file" accept="image/*" capture="environment" hidden onChange={(e) => gestisci(e.target.files?.[0])} />
       <input ref={album} type="file" accept="image/*" hidden onChange={(e) => gestisci(e.target.files?.[0])} />
       <button className="primary big" onClick={() => foto.current?.click()}>
-        Fotografa il foglio di prenotazione
+        <Icona nome="fotocamera" /> Scatta la foto del foglio
       </button>
       <button className="big" onClick={() => album.current?.click()}>
         Scegli una foto (o uno screenshot dell'email)

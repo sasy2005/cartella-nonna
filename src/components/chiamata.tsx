@@ -5,7 +5,7 @@ import { aggiungiGiorni, aggiungiMesi, giornoBreve, giornoDi, giornoSettimana, o
 import { copia, inputIso, isoInput, useApp } from "../lib/app.tsx";
 import { uuid } from "../lib/backend.ts";
 import { nuovoImpegno } from "./impegni.tsx";
-import { Modulo, Sheet, type Campo } from "./ui.tsx";
+import { Icona, Modulo, Sheet, type Campo } from "./ui.tsx";
 import { ScattaFoglio } from "./prenotazione.tsx";
 
 /** Schermata a caratteri grandi da tenere aperta durante la telefonata. */
@@ -22,7 +22,7 @@ export function SchermataChiamata({ id }: { id: string }) {
   const righe: [string, string, boolean][] = [
     ["Prestazione", imp.titolo, false],
     ["Codice ricetta (NRE)", imp.nre, true],
-    ["Priorità", imp.priorita ? `${imp.priorita} · ${PRIORITA[imp.priorita]}` : "", false],
+    ["Priorità", imp.priorita ? `${imp.priorita}. ${PRIORITA[imp.priorita]}` : "", false],
     ["Nome", p.nome, false],
     ["Codice fiscale", p.cf, true],
     ["Tessera sanitaria", p.tessera, true],
@@ -31,84 +31,117 @@ export function SchermataChiamata({ id }: { id: string }) {
   ];
 
   return (
-    <div className="full" role="dialog" aria-modal="true">
-      <div className="wrap stack">
-        <div className="row between">
-          <span className="eyebrow">Sto chiamando</span>
-          <button onClick={() => chiudi()}>Chiudi</button>
-        </div>
-        <h1>{imp.titolo}</h1>
-        {sc && (
-          <div className="alert urgente">
-            <b>Da fare entro il {giornoBreve(sc.giorno, g)}</b>
-            <span className="small">{sc.motivo}. Se propongono una data dopo, è troppo tardi.</span>
+    <div className="full chiamata" role="dialog" aria-modal="true" aria-label={"Sto chiamando per " + imp.titolo}>
+      <div className="wrap">
+        <header className="testata">
+          <div className="riga">
+            <span className="grow">Sto chiamando per</span>
+            <button className="tondo" aria-label="Chiudi" onClick={() => chiudi()}>
+              <Icona nome="chiudi" />
+            </button>
           </div>
-        )}
-
-        <div>
-          {righe
-            .filter(([, v]) => v)
-            .map(([k, v, c]) => (
-              <div className="callrow" key={k}>
-                <div>
-                  <div className="k">{k}</div>
-                  <div className="v">{v}</div>
-                </div>
-                {c && (
-                  <button className="mini" onClick={() => copia(v, toast)}>
-                    Copia
-                  </button>
-                )}
-              </div>
-            ))}
-          {!p.cf && (
-            <p className="small muted" style={{ marginTop: 8 }}>
-              Mancano i dati della nonna: aggiungili in Impostazioni → Dati della nonna.
-            </p>
+          <h1 style={{ overflowWrap: "anywhere" }}>{imp.titolo}</h1>
+          {sc && (
+            <div className="stack" style={{ gap: 4 }}>
+              <span className="prossimo">
+                <span className="quando" style={{ fontSize: "1.45rem" }}>
+                  <span className="evid">Entro il {giornoBreve(sc.giorno, g)}</span>
+                </span>
+              </span>
+              <span>Se propongono una data dopo, è troppo tardi{sc.motivo !== "data limite" && `: ${sc.motivo}`}.</span>
+            </div>
           )}
-        </div>
+        </header>
 
-        {strutture.map((c) => (
-          <div className="card" key={c.id}>
-            <span className="eyebrow">{c.nome}</span>
-            {c.telefono && (
-              <a className="phone" href={"tel:" + c.telefono.replace(/[^\d+]/g, "")}>
-                {c.telefono}
-              </a>
-            )}
-            {c.orari && <span className="small muted">{c.orari}</span>}
-            {c.sito && (
-              <a href={c.sito} target="_blank" rel="noreferrer" className="small">
-                Prenota online →
-              </a>
-            )}
-          </div>
-        ))}
-        {strutture.length === 0 && <p className="muted">Aggiungi il numero del CUP in Rubrica, così lo trovi qui.</p>}
+        <div className="foglio-pagina">
+          {strutture.length > 0 ? (
+            <section>
+              <h2>Numeri</h2>
+              <div className="voci">
+                {strutture.map((c) => (
+                  <div className="voce" key={c.id}>
+                    <div className="testo">
+                      <b>{c.nome}</b>
+                      {c.orari && <span className="muted">{c.orari}</span>}
+                      <div className="row" style={{ gap: "0 18px" }}>
+                        {c.telefono && (
+                          <a className="phone" href={"tel:" + c.telefono.replace(/[^\d+]/g, "")}>
+                            <Icona nome="rubrica" /> {c.telefono}
+                          </a>
+                        )}
+                        {c.sito && (
+                          <a href={c.sito} target="_blank" rel="noreferrer">
+                            Prenota online
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          ) : (
+            <button className="link" onClick={() => apri({ k: "contatto" })}>
+              <Icona nome="piu" /> Aggiungi il numero del CUP
+            </button>
+          )}
 
-        <button className="primary big" onClick={() => apri({ k: "prenotato", impegnoId: imp.id, contattoId: null })}>
-          Prenotato!
-        </button>
-        <button className="big" onClick={() => apri({ k: "esito", impegnoId: imp.id, contattoId: null })}>
-          Niente posto
-        </button>
-
-        {storico.length > 0 && (
-          <div className="card">
-            <span className="eyebrow">Chiamate precedenti</span>
-            <div className="timeline">
-              {storico
-                .slice()
-                .reverse()
-                .map((c) => (
-                  <span key={c.id} className="small">
-                    <b>{giornoBreve(giornoDi(c.quando), g)} {oraDi(c.quando)}</b>
-                    {dati.contatti.find((x) => x.id === c.contatto_id)?.nome && ` · ${dati.contatti.find((x) => x.id === c.contatto_id)!.nome}`}: {c.esito}
-                  </span>
+          <section>
+            <h2>Cosa ti chiedono</h2>
+            <div>
+              {righe
+                .filter(([, v]) => v)
+                .map(([k, v, c]) => (
+                  <div className="callrow" key={k}>
+                    <div>
+                      <div className="k">{k}</div>
+                      <div className="v">{v}</div>
+                    </div>
+                    {c && (
+                      <button className="mini" aria-label={"Copia " + k.toLowerCase()} onClick={() => copia(v, toast)}>
+                        Copia
+                      </button>
+                    )}
+                  </div>
                 ))}
             </div>
-          </div>
-        )}
+            {!p.cf && (
+              <button className="link" onClick={() => apri({ k: "profilo" })}>
+                <Icona nome="piu" /> Aggiungi codice fiscale e tessera della nonna
+              </button>
+            )}
+          </section>
+
+          {storico.length > 0 && (
+            <section>
+              <h2>Chiamate già fatte</h2>
+              <div className="timeline">
+                {storico
+                  .slice()
+                  .reverse()
+                  .map((c) => {
+                    const chi = dati.contatti.find((x) => x.id === c.contatto_id)?.nome;
+                    return (
+                      <span key={c.id}>
+                        <b>
+                          {giornoBreve(giornoDi(c.quando), g)} alle {oraDi(c.quando)}
+                        </b>
+                        {chi && ` (${chi})`}: {c.esito}
+                      </span>
+                    );
+                  })}
+              </div>
+            </section>
+          )}
+        </div>
+        <div className="barra-fissa">
+          <button className="big" onClick={() => apri({ k: "esito", impegnoId: imp.id, contattoId: null })}>
+            Niente posto
+          </button>
+          <button className="primary big" onClick={() => apri({ k: "prenotato", impegnoId: imp.id, contattoId: null })}>
+            Prenotato!
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -195,12 +228,12 @@ export function SchermataPrenotato({ impegnoId, contattoId }: { impegnoId: strin
       <p className="muted">{imp.titolo}</p>
       {!foglio ? (
         <button className="big" onClick={() => setFoglio(true)}>
-          Hai il foglio di prenotazione? Fotografalo
+          <Icona nome="fotocamera" /> Fotografa il foglio di prenotazione
         </button>
       ) : (
         <ScattaFoglio
           imp={imp}
-          fatto={({ campi, documento, altreDate }) => sostituisci({ k: "formImpegno", iniziale: { ...imp, ...campi }, titolo: "Controlla e salva · prenotato", documento, altreDate })}
+          fatto={({ campi, documento, altreDate }) => sostituisci({ k: "formImpegno", iniziale: { ...imp, ...campi }, titolo: "Controlla e salva", documento, altreDate })}
           salta={{ testo: "Annulla, scrivo a mano", azione: () => setFoglio(false) }}
         />
       )}

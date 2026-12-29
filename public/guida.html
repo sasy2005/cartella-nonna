@@ -3,146 +3,149 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f6f4f1">
+<meta name="theme-color" content="#ead5e6">
 <title>Come funziona la Cartella della Nonna</title>
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&display=swap">
 <style>
-  /* Guida per la mamma: una colonna, testo grande, una foto per ogni passo. */
-  :root {
-    --bg: #f6f4f1; --surface: #ffffff; --fg: #1d1a1f; --muted: #6b6570; --line: #e4dfd8;
-    --accent: #7a2e6e; --accent-soft: #f4e5f0; --ok-soft: #e2f1e8;
-    --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
-    --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
-  }
+  /* Guida per la mamma: la stessa cartellina dell'app, testo grande, una foto per ogni passo. */
+  @font-face { font-family: "Red Hat Display"; src: url("./caratteri/titoli.woff2") format("woff2"); font-weight: 300 900; font-display: swap; }
+  @font-face { font-family: "Atkinson Hyperlegible"; src: url("./caratteri/testo.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+  @font-face { font-family: "Atkinson Hyperlegible"; src: url("./caratteri/testo-forte.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+  :root { --cartone: #ead5e6; --carta: #fff; --fg: #211a24; --muted: #625867; --line: #e3dbe3; --accent: #7a2e6e; --accent-soft: #f4e5f0; }
   @media (prefers-color-scheme: dark) {
-    :root { --bg: #141215; --surface: #1f1b21; --fg: #f1eef2; --muted: #a9a1ac; --line: #353037; --accent: #e3a6d6; --accent-soft: #3a2236; --ok-soft: #1c3226; color-scheme: dark; }
+    :root { --cartone: #3b2236; --carta: #1b161c; --fg: #f3eef3; --muted: #b5aab8; --line: #3b323d; --accent: #e8b0dc; --accent-soft: #45283f; color-scheme: dark; }
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; overflow-x: hidden; }
-  body { background: var(--bg); color: var(--fg); font: 18px/1.5 var(--font-body); }
-  main { max-width: 640px; margin: 0 auto; padding: calc(16px + env(safe-area-inset-top, 0px)) max(18px, env(safe-area-inset-right, 0px)) 60px max(18px, env(safe-area-inset-left, 0px)); }
-  h1, h2 { font-family: var(--font-display); line-height: 1.15; margin: 0; text-wrap: balance; }
-  h1 { font-size: 2rem; font-weight: 800; }
-  h2 { font-size: 1.35rem; font-weight: 800; display: flex; gap: 10px; align-items: baseline; }
-  h2 .n { flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--accent); color: var(--bg); display: inline-grid; place-items: center; font-size: 1rem; transform: translateY(-2px); }
+  body { background: var(--cartone); color: var(--fg); font: 18px/1.5 "Atkinson Hyperlegible", system-ui, sans-serif; }
+  header, main { max-width: 640px; margin: 0 auto; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+  header { padding-top: calc(16px + env(safe-area-inset-top, 0px)); padding-bottom: 26px; }
+  main { background: var(--carta); border-radius: 22px 22px 0 0; padding-top: 8px; padding-bottom: 60px; }
+  h1, h2 { font-family: "Red Hat Display", system-ui, sans-serif; font-weight: 900; line-height: 1.15; margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
+  h1 { font-size: 2.1rem; margin: 14px 0 8px; }
+  h2 { font-size: 1.5rem; }
   p { margin: 0; }
-  .torna { display: inline-block; margin-bottom: 18px; color: var(--accent); font-weight: 700; text-decoration: none; }
-  .intro { color: var(--muted); margin-top: 8px; }
-  section { background: var(--surface); border-radius: 20px; padding: 20px; margin-top: 18px; box-shadow: 0 1px 2px rgba(40,30,40,.05), 0 4px 14px rgba(40,30,40,.06); display: flex; flex-direction: column; gap: 12px; }
-  ul { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; }
-  b.btn { background: var(--accent-soft); color: var(--accent); padding: 0 6px; border-radius: 6px; white-space: nowrap; }
-  figure { margin: 4px 0 0; }
-  figure img { display: block; width: 100%; max-width: 320px; margin: 0 auto; border-radius: 22px; border: 1px solid var(--line); }
-  figure img.alta { max-width: 260px; }
-  .consiglio { background: var(--ok-soft); border-radius: 14px; padding: 12px 14px; font-size: 0.95rem; }
-  footer { margin-top: 24px; text-align: center; color: var(--muted); font-size: 0.95rem; }
+  a { color: var(--accent); font-weight: 700; }
+  .evid { background: #ffe14d; color: #211a00; padding: 0 .25em .05em; border-radius: 4px 9px 5px 8px; }
+  section { padding: 30px 0; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px; }
+  section:last-of-type { border-bottom: 0; }
+  ul { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 7px; }
+  li::marker { color: var(--accent); }
+  b.btn { background: var(--accent-soft); color: var(--accent); padding: 0 6px; border-radius: 6px; }
+  img { display: block; width: 100%; max-width: 310px; margin: 8px auto 0; border-radius: 24px; border: 1px solid var(--line); height: auto; }
+  footer { color: var(--muted); padding-top: 24px; }
 </style>
 </head>
 <body>
-<main>
-  <a class="torna" href="./">← Torna all'app</a>
+<header>
+  <a href="./">Torna all'app</a>
   <h1>Come funziona l'app</h1>
-  <p class="intro">Tutto quello che serve per la nonna in un posto solo: visite, ricette, farmaci e documenti. Le foto qui sotto hanno dati di esempio.</p>
-
+  <p>Visite, ricette, farmaci e documenti della nonna in una cartellina sola. Le foto qui sotto hanno dati di esempio.</p>
+</header>
+<main>
   <section>
-    <h2><span class="n">1</span>La schermata Oggi</h2>
-    <p>Appena apri l'app vedi <b>cosa c'è da fare</b>: visite dei prossimi giorni, cose da prenotare, farmaci che finiscono, referti da ritirare.</p>
+    <h2>La schermata Oggi</h2>
+    <p>In alto, <span class="evid">in giallo</span>, c'è il <b>prossimo appuntamento</b>: quando, dove, cosa fare prima. Sotto c'è l'elenco delle <b>cose da fare</b>.</p>
     <ul>
-      <li><b>Tocca una riga</b> per aprirla e fare la cosa giusta.</li>
-      <li>Le righe <b>rosse</b> sono urgenti, quelle <b>arancioni</b> da tenere d'occhio.</li>
+      <li>Tocca una riga per aprirla.</li>
+      <li>Il <b>rosso</b> è urgente, l'<b>arancione</b> è da tenere d'occhio.</li>
       <li>In fondo c'è il <b>calendario</b> del mese.</li>
     </ul>
-    <figure><img src="./guida/1-oggi.jpg" alt="La schermata Oggi con l'elenco delle cose da fare" loading="lazy"></figure>
+    <img src="./guida/1-oggi.jpg" width="620" height="1240" alt="La schermata Oggi con il prossimo appuntamento e le cose da fare" loading="lazy">
   </section>
 
   <section>
-    <h2><span class="n">2</span>Una ricetta nuova</h2>
+    <h2>Aggiungere qualcosa</h2>
+    <p>Il tasto tondo <b class="btn">+</b> in basso al centro serve per tutto: ricette, fogli di prenotazione, esami, referti, farmaci. È lo stesso in ogni schermata.</p>
+    <img src="./guida/8-aggiungi.jpg" width="620" height="1240" alt="Il menu del tasto più" loading="lazy">
+  </section>
+
+  <section>
+    <h2>Una ricetta nuova</h2>
     <p>Premi <b class="btn">Fotografa una ricetta</b> e scegli:</p>
     <ul>
       <li><b>Da prenotare</b>: ricetta appena fatta dal medico.</li>
-      <li><b>Già prenotata</b>: poi fotografi anche il <b>foglio di prenotazione</b>.</li>
-      <li><b>Già fatta</b>: una vecchia, solo da tenere in archivio.</li>
+      <li><b>Già prenotata</b>: poi fotografi anche il foglio di prenotazione.</li>
+      <li><b>Già fatta</b>: una vecchia, solo da tenere.</li>
     </ul>
     <p>Fai la foto <b>dall'alto, con buona luce</b>: l'app legge da sola codice, esame, priorità e scadenza. Tu controlli e premi <b class="btn">Salva</b>.</p>
-    <figure><img src="./guida/2-ricetta.jpg" alt="La scelta: da prenotare, già prenotata, già fatta" loading="lazy"></figure>
+    <img src="./guida/2-ricetta.jpg" width="620" height="1240" alt="La scelta: da prenotare, già prenotata, già fatta" loading="lazy">
   </section>
 
   <section>
-    <h2><span class="n">3</span>Quando chiami il CUP</h2>
-    <p>Apri la ricetta e premi <b class="btn">Sto chiamando per prenotare</b>. Vedi in grande tutto quello che chiede l'operatore: codice della ricetta, codice fiscale, tessera, esenzioni.</p>
+    <h2>Quando chiami il CUP</h2>
+    <p>Apri la ricetta e premi <b class="btn">Sto chiamando per prenotare</b>. Vedi in grande tutto quello che ti chiede l'operatore.</p>
     <ul>
-      <li>In rosso c'è <b>entro quando</b> va fatto: se ti danno una data dopo, è troppo tardi.</li>
-      <li>Tocca il numero del CUP per chiamare.</li>
-      <li>Alla fine premi <b class="btn">Prenotato!</b> e scrivi data, ora e dove. Se hai il foglio di prenotazione, fotografalo: compila tutto da solo.</li>
-      <li>Se non c'è posto premi <b class="btn">Niente posto</b> e scegli quando richiamare: quel giorno te lo ricordo.</li>
+      <li><span class="evid">In giallo</span> c'è <b>entro quando</b> va fatto: se ti danno una data dopo, è troppo tardi.</li>
+      <li>Tocca il numero per chiamare.</li>
+      <li>In basso ci sono sempre i due tasti: <b class="btn">Prenotato!</b> per scrivere data e posto, <b class="btn">Niente posto</b> per scegliere quando richiamare. Quel giorno te lo ricordo.</li>
     </ul>
-    <figure><img class="alta" src="./guida/3-chiamata.jpg" alt="La schermata Sto chiamando con i dati da dire al CUP" loading="lazy"></figure>
+    <img src="./guida/3-chiamata.jpg" width="620" height="1240" alt="La schermata Sto chiamando con i dati da dire al CUP" loading="lazy">
   </section>
 
   <section>
-    <h2><span class="n">4</span>Prima e dopo la visita</h2>
-    <p>Apri la visita per vedere <b>dove andare</b>, le <b>istruzioni</b> (es. digiuno) e <b>cosa portare</b>. Quello che manca è segnato in rosso.</p>
+    <h2>Prima e dopo la visita</h2>
+    <p>In Visite, sotto la linguetta <b>In programma</b>, apri la visita: trovi le istruzioni (es. digiuno) e cosa portare. Quello che manca è scritto in rosso.</p>
     <ul>
+      <li><b class="btn">Strada</b> apre la mappa, <b class="btn">Calendario</b> la mette nel calendario del telefono.</li>
       <li>Tessera, impegnativa e documenti vecchi non sono scritti: li porti sempre.</li>
-      <li>Dopo la visita premi <b class="btn">Fatto!</b> e fotografa il referto: finisce in <b>Archivio</b>.</li>
-      <li>Se il medico chiede un nuovo controllo o degli esami, premi <b class="btn">Programma il prossimo controllo</b>.</li>
+      <li>Dopo premi <b class="btn">Visita fatta</b> e fotografa il referto: finisce in Archivio.</li>
     </ul>
-    <figure><img class="alta" src="./guida/4-visita.jpg" alt="La scheda di una visita con le cose da portare" loading="lazy"></figure>
+    <img src="./guida/4-visita.jpg" width="620" height="1240" alt="La scheda di una visita" loading="lazy">
   </section>
 
   <section>
-    <h2><span class="n">5</span>I farmaci</h2>
-    <p>Per ogni farmaco l'app sa quante pillole prende la nonna e quante ce ne sono in casa, e ti dice <b>quando finiscono</b>.</p>
+    <h2>I farmaci</h2>
+    <p>In alto c'è la <b>scatolina</b>: tocca Colazione, Pranzo, Cena o Sera e vedi quali pillole prende. Sotto, ogni farmaco ha un <b>blister</b>: ogni pallina piena è un giorno che è ancora coperto.</p>
     <ul>
-      <li>Quando compri: <b class="btn">Ho comprato</b>, scegli <b>quante scatole</b> con <b>+</b> e conferma. Se una scatola ha un numero diverso di pillole, tocca <b>“Questa volta la scatola è diversa”</b>.</li>
+      <li>Quando compri: <b class="btn">Ho comprato</b>, scegli quante scatole con + e conferma. Se la scatola ha un numero diverso di pillole, tocca “Questa volta la scatola è diversa”.</li>
       <li>Se i conti non tornano, conta le pillole e premi <b class="btn">Correggi</b>.</li>
-      <li><b class="btn">Foglio delle pillole per la nonna</b>: una tabella da stampare con le pillole di colazione, pranzo, cena e sera.</li>
+      <li>In fondo c'è il <b class="btn">Foglio delle pillole da stampare</b>.</li>
     </ul>
-    <figure><img src="./guida/5-farmaci.jpg" alt="La schermata Farmaci con i giorni rimasti" loading="lazy"></figure>
+    <img src="./guida/5-farmaci.jpg" width="620" height="1240" alt="La schermata Farmaci con la scatolina e i blister" loading="lazy">
   </section>
 
   <section>
-    <h2><span class="n">6</span>Chiedere le ricette al medico</h2>
-    <p>Quando un farmaco sta per finire, tocca <b class="btn">Chiedi la ricetta al medico (email)</b>. L'email è già scritta con i farmaci e le dosi: controlla e premi <b class="btn">Apri l'email pronta</b>, poi Invia.</p>
-    <figure><img src="./guida/6-email.jpg" alt="L'email pronta per il medico di base" loading="lazy"></figure>
+    <h2>Chiedere le ricette al medico</h2>
+    <p>Quando un farmaco sta per finire, premi <b class="btn">Chiedi la ricetta al medico</b>. L'email è già scritta: controlla, premi <b class="btn">Apri l&#39;email pronta</b>, poi Invia.</p>
+    <img src="./guida/6-email.jpg" width="620" height="1240" alt="L'email pronta per il medico di base" loading="lazy">
   </section>
 
   <section>
-    <h2><span class="n">7</span>Il calendario</h2>
-    <p>I giorni con un <b>pallino</b> hanno una visita o un esame. Tocca il giorno per vedere cosa c'è. Utile per chiedere i permessi al lavoro.</p>
-    <figure><img src="./guida/7-calendario.jpg" alt="Il calendario del mese con i pallini sui giorni delle visite" loading="lazy"></figure>
+    <h2>Il calendario</h2>
+    <p>In Visite, linguetta <b>Calendario</b>. I giorni con un pallino hanno una visita o un esame: tocca il giorno per vedere cosa c'è. Utile per chiedere i permessi al lavoro.</p>
+    <img src="./guida/7-calendario.jpg" width="620" height="1240" alt="Il calendario del mese" loading="lazy">
   </section>
 
   <section>
-    <h2><span class="n">8</span>Le notifiche</h2>
-    <p>Alle <b>7 del mattino</b>, solo quando serve:</p>
+    <h2>Gli esami del sangue</h2>
+    <p>In Archivio, linguetta <b>Esami del sangue</b>. Prima vedi i valori fuori norma: la zona verde è quella normale, il punto è la nonna. Tocca un valore per vedere se negli ultimi esami <b>sale o scende</b>.</p>
     <ul>
-      <li>visite: <b>2 giorni prima</b>, il giorno prima e la mattina stessa;</li>
-      <li>ricette che scadono e farmaci che finiscono: <b>7 giorni e 2 giorni prima</b>;</li>
+      <li>Per aggiungerne: foto o PDF, i valori li legge l'app.</li>
+      <li>Se arrivano per email: apri il PDF, premi Condividi e scegli <b>Nonna</b>, poi <b class="btn">Salva</b>.</li>
+      <li>Se “Nonna” non compare, scarica il PDF e aggiungilo dal tasto +.</li>
+    </ul>
+    <img src="./guida/9-esami.jpg" width="620" height="1240" alt="Gli ultimi esami del sangue con la zona normale in verde" loading="lazy">
+  </section>
+
+  <section>
+    <h2>Le notifiche</h2>
+    <p>Alle 7 del mattino, solo quando serve:</p>
+    <ul>
+      <li>visite: 2 giorni prima, il giorno prima e la mattina stessa;</li>
+      <li>ricette che scadono e farmaci che finiscono: 7 e 2 giorni prima;</li>
       <li>richiamare il CUP e referti pronti: il giorno stesso.</li>
     </ul>
-    <p class="consiglio">Tocca la notifica per aprire l'app. Se un giorno non arriva niente, vuol dire che non c'è niente di nuovo.</p>
+    <p>Se un giorno non arriva niente, non c'è niente di nuovo.</p>
   </section>
 
   <section>
-    <h2><span class="n">9</span>Esami del sangue e referti per email</h2>
-    <p>In cima all'<b>Archivio</b> ci sono sempre gli <b>ultimi esami del sangue</b>: i valori fuori norma in rosso e le frecce ↑ ↓ rispetto alla volta prima.</p>
+    <h2>Dove trovo il resto</h2>
     <ul>
-      <li>Nuovi esami: <b class="btn">+ Nuovi esami</b>, poi foto o PDF. I valori li legge l'app.</li>
-      <li>Se arrivano per <b>email</b>: tocca il PDF nell'email → <b>Condividi</b> → <b>Nonna</b>. Si apre l'app con il file già pronto: premi <b class="btn">Salva</b>.</li>
-      <li>Se “Nonna” non compare in Condividi: scarica il PDF e in Archivio usa <b class="btn">Scegli foto o PDF</b>.</li>
+      <li><b>Rubrica</b> (CUP e medici): il quadernetto in alto a destra in Visite.</li>
+      <li><b>Impostazioni</b>: la rotella in Oggi. Ci sono i dati della nonna, le notifiche e i colori.</li>
+      <li>Apri sempre l'app dall'icona sul telefono, così non ti chiede ogni volta la password.</li>
     </ul>
-  </section>
-
-  <section>
-    <h2><span class="n">10</span>Il resto</h2>
-    <ul>
-      <li><b>Archivio</b>: referti e fogli di prenotazione, divisi per reparto. Puoi cercare per nome.</li>
-      <li><b>Rubrica</b>: il numero del CUP e il medico di base con la sua email.</li>
-      <li><b>Impostazioni</b> (la rotella in alto in Oggi): dati della nonna, notifiche, colori.</li>
-    </ul>
-    <p class="consiglio">Apri sempre l'app <b>dall'icona sul telefono</b>, così non ti chiede ogni volta la password.</p>
   </section>
 
   <footer>Se qualcosa non funziona o non si capisce, chiedi a Salvo.</footer>

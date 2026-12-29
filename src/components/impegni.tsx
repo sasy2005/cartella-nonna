@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { COLORE_SPECIALITA, PRIORITA, SPECIALITA, type Documento, type Impegno } from "../../supabase/functions/_shared/tipi.ts";
+import { PRIORITA, SPECIALITA, type Documento, type Impegno } from "../../supabase/functions/_shared/tipi.ts";
 import { chiamateDi, cosaPortare, ritiroDi, scadenzaDi } from "../../supabase/functions/_shared/avvisi.ts";
 import { aggiungiGiorni, aggiungiMesi, diffGiorni, giornoBreve, giornoDi, giornoEsteso, giornoSettimana, oggi, oraDi, relativo } from "../../supabase/functions/_shared/date.ts";
 import { inputIso, isoInput, righe, useApp } from "../lib/app.tsx";
 import { uuid } from "../lib/backend.ts";
-import { FileSalvato, Modulo, Sheet, SpecChip, StatoChip, TipoChip, Vuoto, type Campo, type Valori } from "./ui.tsx";
+import { fileIcs, linkGoogleCalendar, linkMappa } from "../lib/agenda.ts";
+import { Elimina, FileSalvato, Icona, Modulo, Sheet, SpecChip, StatoChip, Testata, Vuoto, coloreSpec, type Campo, type Valori } from "./ui.tsx";
 
 export function nuovoImpegno(p: Partial<Impegno> = {}): Impegno {
   return {
@@ -34,19 +35,44 @@ export function nuovoImpegno(p: Partial<Impegno> = {}): Impegno {
   };
 }
 
-function DateBox({ imp }: { imp: Impegno }) {
-  if (!imp.data) return <div className="datebox vuoto"><b>–</b><span>data</span></div>;
-  const g = giornoDi(imp.data);
-  const d = new Date(g + "T12:00:00Z");
+const maiuscola = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
+const nGiorni = (n: number) => `${n} ${n === 1 ? "giorno" : "giorni"}`;
+
+/** Colonna a sinistra della riga: il giorno dell'appuntamento, oppure quanti giorni restano per prenotare. */
+function Giornata({ imp }: { imp: Impegno }) {
+  const { dati } = useApp();
+  if (imp.stato === "da_prenotare") {
+    const sc = scadenzaDi(imp, dati);
+    if (!sc)
+      return (
+        <span className="giornata">
+          <Icona nome="rubrica" />
+        </span>
+      );
+    const n = diffGiorni(oggi(), sc.giorno);
+    return (
+      <span className={"giornata " + (n <= 14 ? "crit" : n <= 30 ? "warn" : "")}>
+        <b>{Math.abs(n)}</b>
+        <span>{n < 0 ? "di ritardo" : Math.abs(n) === 1 ? "giorno" : "giorni"}</span>
+      </span>
+    );
+  }
+  if (!imp.data)
+    return (
+      <span className="giornata">
+        <Icona nome="spunta" />
+      </span>
+    );
+  const d = new Date(giornoDi(imp.data) + "T12:00:00Z");
   return (
-    <div className="datebox">
+    <span className="giornata">
       <b>{d.getUTCDate()}</b>
       <span>{d.toLocaleDateString("it-IT", { month: "short", timeZone: "UTC" })}</span>
-    </div>
+    </span>
   );
 }
 
-/** Riga di stato: la cosa più importante da sapere su questo impegno. */
+/** La cosa più importante da sapere su questo impegno, in una o due frasi. */
 export function StatoRiga({ imp }: { imp: Impegno }) {
   const { dati } = useApp();
   const g = oggi();
@@ -54,20 +80,19 @@ export function StatoRiga({ imp }: { imp: Impegno }) {
     const sc = scadenzaDi(imp, dati);
     const ch = chiamateDi(imp.id, dati.chiamate);
     const ultima = ch[ch.length - 1];
-    const n = sc ? diffGiorni(g, sc.giorno) : null;
     return (
       <>
         {sc ? (
-          <span className={"small " + (n! <= 14 ? "chip blocco crit" : n! <= 30 ? "chip blocco warn" : "muted")}>
-            {n! < 0 ? "In ritardo! " : ""}Da fare entro il {giornoBreve(sc.giorno, g)} · {sc.motivo}
+          <span>
+            Da fare entro il {giornoBreve(sc.giorno, g)}{sc.motivo !== "data limite" && <span className="muted">: {sc.motivo}</span>}
           </span>
         ) : (
-          <span className="small muted">Nessuna scadenza impostata</span>
+          <span className="muted">Nessuna data limite</span>
         )}
         {ultima && (
-          <span className="small muted">
-            {ch.length} {ch.length === 1 ? "chiamata" : "chiamate"}, l'ultima {relativo(g, giornoDi(ultima.quando))}: {ultima.esito || "nessun posto"}
-            {ultima.richiamare_il && ` · richiamare ${relativo(g, ultima.richiamare_il)}`}
+          <span className="muted">
+            {ch.length === 1 ? "Una chiamata" : `${ch.length} chiamate`}, l'ultima {relativo(g, giornoDi(ultima.quando))}: {ultima.esito || "nessun posto"}
+            {ultima.richiamare_il && `. Richiamare ${relativo(g, ultima.richiamare_il)}`}
           </span>
         )}
       </>
@@ -75,145 +100,154 @@ export function StatoRiga({ imp }: { imp: Impegno }) {
   }
   if (imp.stato === "prenotato" && imp.data)
     return (
-      <span className="small">
-        {giornoEsteso(giornoDi(imp.data))}, ore {oraDi(imp.data)}
-        {imp.luogo && <span className="muted"> · {imp.luogo}</span>}
+      <span className="muted">
+        {giornoEsteso(giornoDi(imp.data)).split(" ")[0]} alle {oraDi(imp.data)}
+        {imp.luogo && `, ${imp.luogo}`}
       </span>
     );
   const rit = ritiroDi(imp);
-  if (rit)
-    return (
-      <span className={"chip blocco " + (rit <= g ? "warn" : "acc")}>
-        Referto da ritirare {rit <= g ? "(già pronto)" : "dal " + giornoBreve(rit, g)}
-      </span>
-    );
-  if (imp.data) return <span className="small muted">{giornoBreve(giornoDi(imp.data), g)}</span>;
+  if (rit) return <span className={rit <= g ? "t-warn" : "muted"}>{rit <= g ? "Referto pronto, da ritirare" : "Referto pronto dal " + giornoBreve(rit, g)}</span>;
+  if (imp.stato === "annullato") return <span className="muted">Annullato</span>;
   return null;
 }
 
-export function ImpegnoCard({ imp }: { imp: Impegno }) {
+export function ImpegnoRiga({ imp }: { imp: Impegno }) {
   const { apri, dati } = useApp();
   const visita = imp.per_visita_id ? dati.impegni.find((v) => v.id === imp.per_visita_id) : null;
-  const esami = imp.tipo === "visita" ? dati.impegni.filter((e) => e.per_visita_id === imp.id && e.stato !== "annullato") : [];
-  const esamiMancanti = esami.filter((e) => e.stato !== "fatto").length;
+  const mancanti = imp.tipo === "visita" && imp.stato !== "fatto" ? dati.impegni.filter((e) => e.per_visita_id === imp.id && e.stato !== "annullato" && e.stato !== "fatto").length : 0;
   return (
-    <button className="card" onClick={() => apri({ k: "impegno", id: imp.id })}>
-      <div className="item">
-        <DateBox imp={imp} />
-        <div className="body">
-          <div className="row between" style={{ alignItems: "flex-start" }}>
-            <h3 className="grow">{imp.titolo || "(senza titolo)"}</h3>
-            {imp.priorita && <span className="prio" title={PRIORITA[imp.priorita]}>{imp.priorita}</span>}
-          </div>
-          <StatoRiga imp={imp} />
-          <div className="row">
-            <TipoChip t={imp.tipo} />
-            <SpecChip s={imp.specialita} />
-            {visita && <span className="chip">per {visita.titolo.toLowerCase()}</span>}
-            {esami.length > 0 && (
-              <span className={"chip " + (esamiMancanti ? "warn" : "ok")}>
-                {esamiMancanti ? `${esamiMancanti} ${esamiMancanti === 1 ? "esame" : "esami"} da fare prima` : "esami fatti"}
-              </span>
-            )}
-          </div>
-        </div>
-      </div>
+    <button className="voce" onClick={() => apri({ k: "impegno", id: imp.id })}>
+      <Giornata imp={imp} />
+      <span className="costola" style={coloreSpec(imp.specialita)} />
+      <span className="testo">
+        <b>{imp.titolo || "(senza titolo)"}</b>
+        <StatoRiga imp={imp} />
+        {visita && !scadenzaDi(imp, dati) && <span className="muted">Serve per: {visita.titolo}</span>}
+        {mancanti > 0 && <span className="t-warn">{mancanti === 1 ? "Un esame da fare prima" : `${mancanti} esami da fare prima`}</span>}
+      </span>
+      <span className="vai">
+        <Icona nome="freccia" />
+      </span>
     </button>
   );
 }
 
-/* ---------- Scheda Impegni ---------- */
+/* ---------- Scheda Visite ---------- */
 
 export type Filtro = "calendario" | "da_prenotare" | "prenotato" | "ritirare" | "fatto";
+
+const nomeMese = (iso: string) => new Intl.DateTimeFormat("it-IT", { timeZone: "UTC", month: "long", year: "numeric" }).format(new Date(iso + "-01T12:00:00Z"));
 
 export function SchermataImpegni({ inizio = "da_prenotare" }: { inizio?: Filtro }) {
   const { dati, apri } = useApp();
   const [filtro, setFiltro] = useState<Filtro>(inizio);
   const [spec, setSpec] = useState("Tutte");
-  const g = oggi();
 
-  const conta = (f: Filtro) => dati.impegni.filter((i) => passa(i, f)).length;
   function passa(i: Impegno, f: Filtro) {
     if (f === "calendario") return false;
     if (f === "ritirare") return ritiroDi(i) !== null;
     if (f === "fatto") return i.stato === "fatto" || i.stato === "annullato";
     return i.stato === f;
   }
-  let lista = dati.impegni.filter((i) => passa(i, filtro) && (spec === "Tutte" || i.specialita === spec));
-  if (filtro === "da_prenotare")
-    lista = lista.sort((a, b) => (scadenzaDi(a, dati)?.giorno ?? "9999").localeCompare(scadenzaDi(b, dati)?.giorno ?? "9999"));
-  else if (filtro === "fatto") lista = lista.sort((a, b) => (b.data ?? "").localeCompare(a.data ?? ""));
-  else lista = lista.sort((a, b) => (a.data ?? "").localeCompare(b.data ?? ""));
-  const specUsate = ["Tutte", ...SPECIALITA.filter((s) => dati.impegni.some((i) => i.specialita === s))];
+  const conta = (f: Filtro) => dati.impegni.filter((i) => passa(i, f)).length;
+  const lista = dati.impegni.filter((i) => passa(i, filtro) && (spec === "Tutte" || i.specialita === spec));
+  if (filtro === "da_prenotare") lista.sort((a, b) => (scadenzaDi(a, dati)?.giorno ?? "9999").localeCompare(scadenzaDi(b, dati)?.giorno ?? "9999"));
+  else if (filtro === "fatto") lista.sort((a, b) => (b.data ?? "").localeCompare(a.data ?? ""));
+  else lista.sort((a, b) => (a.data ?? "").localeCompare(b.data ?? ""));
+  const specUsate = SPECIALITA.filter((s) => dati.impegni.some((i) => i.specialita === s));
+
+  // Appuntamenti e cose fatte: divisi per mese, come in un'agenda
+  const gruppi: [string, Impegno[]][] = [];
+  for (const i of lista) {
+    const k = (filtro === "prenotato" || filtro === "fatto") && i.data ? giornoDi(i.data).slice(0, 7) : "";
+    if (gruppi.length && gruppi[gruppi.length - 1][0] === k) gruppi[gruppi.length - 1][1].push(i);
+    else gruppi.push([k, [i]]);
+  }
 
   return (
     <>
-      <div className="top">
-        <h1>Visite ed esami</h1>
-        <button className="primary" onClick={() => apri({ k: "ricetta" })}>
-          + Ricetta
-        </button>
-      </div>
-      <section>
-        <div className="filters">
-          {(
-            [
-              ["calendario", "Calendario"],
-              ["da_prenotare", "Da prenotare"],
-              ["prenotato", "In programma"],
-              ["ritirare", "Referti da ritirare"],
-              ["fatto", "Fatti"],
-            ] as [Filtro, string][]
-          ).map(([f, l]) => (
-            <button key={f} aria-pressed={filtro === f} onClick={() => setFiltro(f)}>
-              {l}
-              {f !== "calendario" && ` (${conta(f)})`}
-            </button>
-          ))}
-        </div>
-        <div className="filters">
-          {specUsate.map((s) => (
-            <button key={s} className="mini" aria-pressed={spec === s} onClick={() => setSpec(s)}>
-              {s}
-            </button>
-          ))}
-        </div>
-      </section>
-      {filtro === "calendario" ? (
-        <Calendario spec={spec} />
-      ) : (
-      <section>
-        {lista.length ? (
-          lista.map((i) => <ImpegnoCard key={i.id} imp={i} />)
+      <Testata<Filtro>
+        titolo="Visite ed esami"
+        azione={
+          <button className="tondo" aria-label="Rubrica" onClick={() => apri({ k: "rubrica" })}>
+            <Icona nome="libretto" />
+          </button>
+        }
+        attiva={filtro}
+        scegli={setFiltro}
+        linguette={[
+          ["da_prenotare", "Da prenotare", conta("da_prenotare")],
+          ["prenotato", "In programma", conta("prenotato")],
+          ["ritirare", "Referti", conta("ritirare")],
+          ["calendario", "Calendario"],
+          ["fatto", "Fatti"],
+        ]}
+      />
+      <div className="foglio-pagina" style={{ gap: 20 }}>
+        {specUsate.length > 1 && (
+          <select className="filtro-reparto" aria-label="Reparto" value={spec} onChange={(e) => setSpec(e.target.value)}>
+            <option value="Tutte">Tutti i reparti</option>
+            {specUsate.map((s) => (
+              <option key={s}>{s}</option>
+            ))}
+          </select>
+        )}
+        {filtro === "calendario" ? (
+          <Calendario spec={spec} />
+        ) : lista.length ? (
+          gruppi.map(([m, xs]) => (
+            <section key={m || "tutti"} style={{ gap: 8 }}>
+              {m && <h2 className="mese-titolo maiuscola">{nomeMese(m)}</h2>}
+              <div className="voci">
+                {xs.map((i) => (
+                  <ImpegnoRiga key={i.id} imp={i} />
+                ))}
+              </div>
+            </section>
+          ))
         ) : (
           <Vuoto>
-            {filtro === "da_prenotare"
-              ? "Niente da prenotare. Quando arriva una ricetta, premi “+ Ricetta”."
-              : filtro === "ritirare"
-                ? "Nessun referto da ritirare."
-                : "Niente qui."}
+            {spec !== "Tutte"
+              ? "Niente per questo reparto."
+              : filtro === "da_prenotare"
+                ? "Niente da prenotare. Quando arriva una ricetta, tocca il tasto + e fotografala."
+                : filtro === "ritirare"
+                  ? "Nessun referto da ritirare."
+                  : filtro === "prenotato"
+                    ? "Nessun appuntamento. Quando prenoti, lo trovi qui con data e posto."
+                    : "Qui restano le visite e gli esami già fatti."}
           </Vuoto>
         )}
-        <button onClick={() => apri({ k: "formImpegno", iniziale: { stato: filtro === "prenotato" ? "prenotato" : "da_prenotare" } })}>
-          + Aggiungi senza ricetta
-        </button>
-        {filtro === "fatto" && lista.length > 0 && <p className="small muted">Ordinati dal più recente. Oggi è {giornoEsteso(g)}.</p>}
-      </section>
-      )}
+        {(filtro === "da_prenotare" || filtro === "prenotato") && (
+          <button className="link" style={{ alignSelf: "flex-start" }} onClick={() => apri({ k: "formImpegno", iniziale: { stato: filtro } })}>
+            <Icona nome="piu" /> Aggiungi senza ricetta
+          </button>
+        )}
+      </div>
     </>
   );
 }
 
 /* ---------- Dettaglio ---------- */
 
+/** Android apre Google Calendar già compilato; iPhone e computer ricevono il file dell'appuntamento. */
+function aggiungiAlCalendario(imp: Impegno) {
+  if (/Android/i.test(navigator.userAgent)) return void window.open(linkGoogleCalendar(imp), "_blank", "noopener");
+  const url = URL.createObjectURL(new Blob([fileIcs(imp)], { type: "text/calendar" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "appuntamento.ics";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
 export function DettaglioImpegno({ id }: { id: string }) {
   const { dati, apri, salva, elimina, chiudi, backend } = useApp();
-  const [conferma, setConferma] = useState(false);
   const imp = dati.impegni.find((i) => i.id === id);
   if (!imp)
     return (
-      <Sheet titolo="Non trovato">
-        <p>Questo impegno è stato eliminato.</p>
+      <Sheet titolo="Non c'è più">
+        <p>Questa visita è stata eliminata.</p>
       </Sheet>
     );
   const g = oggi();
@@ -225,34 +259,62 @@ export function DettaglioImpegno({ id }: { id: string }) {
   const prep = righe(imp.preparazione);
   const port = cosaPortare(imp, dati);
   const rit = ritiroDi(imp);
+  const sc = imp.stato === "da_prenotare" ? scadenzaDi(imp, dati) : null;
   const nomeC = (cid: string | null) => dati.contatti.find((c) => c.id === cid)?.nome;
+  const modifica = () => apri({ k: "formImpegno", iniziale: imp, titolo: "Modifica" });
 
   return (
     <Sheet
+      titolo={imp.titolo || "(senza titolo)"}
       sopra={
         <div className="row">
-          <TipoChip t={imp.tipo} />
           <SpecChip s={imp.specialita} />
           <StatoChip s={imp.stato} />
         </div>
       }
-      titolo={imp.titolo || "(senza titolo)"}
     >
-      <div className="card">
-        <StatoRiga imp={imp} />
-        {contatto && <span className="small">Presso: {contatto.nome}</span>}
+      <div className="stack" style={{ gap: 6 }}>
+        {imp.stato === "prenotato" && imp.data ? (
+          <>
+            <span className="prossimo">
+              <span className="quando" style={{ fontSize: "1.6rem" }}>
+                <span className="evid">
+                  {maiuscola(giornoEsteso(giornoDi(imp.data)))} alle {oraDi(imp.data)}
+                </span>
+              </span>
+            </span>
+            <span>{[relativo(g, giornoDi(imp.data)), imp.luogo].filter(Boolean).join(", ").replace(/^./, (x) => x.toUpperCase())}</span>
+          </>
+        ) : sc ? (
+          <>
+            <span className="prossimo">
+              <span className="quando" style={{ fontSize: "1.6rem" }}>
+                <span className="evid">Entro il {giornoBreve(sc.giorno, g)}</span>
+              </span>
+            </span>
+            <span>
+              {diffGiorni(g, sc.giorno) < 0 ? `In ritardo di ${nGiorni(-diffGiorni(g, sc.giorno))}` : `Restano ${nGiorni(diffGiorni(g, sc.giorno))}`}{sc.motivo !== "data limite" && `: ${sc.motivo}`}
+            </span>
+          </>
+        ) : (
+          <>
+            {imp.data && <span>Fatto il {giornoBreve(giornoDi(imp.data), g)}{imp.luogo && `, ${imp.luogo}`}</span>}
+            <StatoRiga imp={imp} />
+          </>
+        )}
+        {contatto && contatto.nome !== imp.luogo && <span className="muted">Presso: {contatto.nome}</span>}
         {visita && (
-          <button className="ghost" style={{ justifyContent: "flex-start", padding: 0, textAlign: "left" }} onClick={() => apri({ k: "impegno", id: visita.id })}>
-            Serve per: {visita.titolo} →
+          <button className="link" onClick={() => apri({ k: "impegno", id: visita.id })}>
+            Serve per: {visita.titolo}
           </button>
         )}
       </div>
 
       {/* Azioni principali in base allo stato */}
       {imp.stato === "da_prenotare" && (
-        <div className="stack">
+        <div className="stack" style={{ gap: 8 }}>
           <button className="primary big" onClick={() => apri({ k: "chiamata", id: imp.id })}>
-            Sto chiamando per prenotare
+            <Icona nome="rubrica" /> Sto chiamando per prenotare
           </button>
           <div className="row">
             <button className="grow" onClick={() => apri({ k: "prenotato", impegnoId: imp.id, contattoId: null })}>
@@ -265,14 +327,33 @@ export function DettaglioImpegno({ id }: { id: string }) {
         </div>
       )}
       {imp.stato === "prenotato" && (
-        <>
+        <div className="stack" style={{ gap: 10 }}>
+          <div className="azioni">
+            {imp.luogo && (
+              <a className="btn" href={linkMappa(imp.luogo)} target="_blank" rel="noreferrer">
+                <Icona nome="mappa" /> Strada
+              </a>
+            )}
+            {imp.data && (
+              <button onClick={() => aggiungiAlCalendario(imp)}>
+                <Icona nome="impegni" /> Calendario
+              </button>
+            )}
+            {contatto?.telefono && (
+              <a className="btn" href={"tel:" + contatto.telefono.replace(/[^\d+]/g, "")}>
+                <Icona nome="rubrica" /> Chiama
+              </a>
+            )}
+            {!docs.some((d) => d.tipo === "Prenotazione") && (
+              <button onClick={() => apri({ k: "foglio", id: imp.id })}>
+                <Icona nome="fotocamera" /> Foto del foglio
+              </button>
+            )}
+          </div>
           <button className="primary big" onClick={() => apri({ k: "fatto", impegnoId: imp.id })}>
-            Fatto! {imp.tipo === "visita" ? "Com'è andata la visita" : "Esame fatto"}
+            <Icona nome="spunta" /> {imp.tipo === "visita" ? "Visita fatta" : "Esame fatto"}
           </button>
-          {!docs.some((d) => d.tipo === "Prenotazione") && (
-            <button onClick={() => apri({ k: "foglio", id: imp.id })}>Fotografa il foglio di prenotazione</button>
-          )}
-        </>
+        </div>
       )}
       {rit && (
         <button
@@ -286,82 +367,72 @@ export function DettaglioImpegno({ id }: { id: string }) {
         </button>
       )}
       {imp.stato === "fatto" && imp.tipo === "visita" && (
-        <button onClick={() => apri({ k: "prossimo", visitaId: imp.id })}>Programma il prossimo controllo</button>
+        <button className="big" onClick={() => apri({ k: "prossimo", visitaId: imp.id })}>
+          Programma il prossimo controllo
+        </button>
       )}
 
-      {prep.length > 0 && (
+      {prep.length > 0 && imp.stato !== "fatto" && (
         <div className="alert">
-          <span className="eyebrow">Prima {imp.tipo === "visita" ? "della visita" : "dell'esame"}</span>
+          <h3>Prima {imp.tipo === "visita" ? "della visita" : "dell'esame"}</h3>
           <ul className="check">{prep.map((x) => <li key={x}>{x}</li>)}</ul>
         </div>
       )}
       {(imp.tipo === "visita" || port.length > 0) && imp.stato !== "fatto" && (
         <div className="card">
-          <span className="eyebrow">Da portare</span>
+          <h3>Da portare</h3>
           {port.length ? (
-            <div className="stack" style={{ gap: 6 }}>
+            <div className="stack" style={{ gap: 4 }}>
               {port.map((x, i) => (
-                <div key={i} className="row" style={{ alignItems: "flex-start", flexWrap: "nowrap" }}>
-                  {x.fonte === "nota" ? (
-                    <span className="chip" aria-hidden="true">•</span>
-                  ) : (
-                    <span className={"chip " + (x.pronto ? "ok" : "crit")} aria-label={x.pronto ? "in archivio" : "manca"}>
-                      {x.pronto ? "✓" : "manca"}
-                    </span>
-                  )}
+                <div key={i} className="row" style={{ flexWrap: "nowrap", minHeight: 36 }}>
                   {x.documento_id ? (
-                    <button className="ghost" style={{ padding: 0, minHeight: 0, textAlign: "left", justifyContent: "flex-start" }} onClick={() => apri({ k: "documento", id: x.documento_id! })}>
-                      {x.testo} →
+                    <button className="link grow" onClick={() => apri({ k: "documento", id: x.documento_id! })}>
+                      {x.testo}
                     </button>
                   ) : (
-                    <span>{x.testo}</span>
+                    <span className="grow">{x.testo}</span>
                   )}
+                  {x.fonte !== "nota" && <span className={x.pronto ? "t-ok" : "t-crit"}>{x.pronto ? "in archivio" : "manca"}</span>}
                 </div>
               ))}
             </div>
           ) : (
-            <span className="small muted">Se ti hanno chiesto di portare referti o risultati, aggiungili qui: te li ricordo prima della visita.</span>
+            <span className="muted">Se ti hanno chiesto di portare qualcosa, scrivilo qui: te lo ricordo prima della visita.</span>
           )}
           <div className="row">
             <button className="grow mini" onClick={() => apri({ k: "portare", id: imp.id })}>
               Scegli dall'archivio
             </button>
-            <button className="grow mini" onClick={() => apri({ k: "formImpegno", iniziale: imp, titolo: "Modifica" })}>
+            <button className="grow mini" onClick={modifica}>
               Scrivi cosa portare
             </button>
           </div>
         </div>
       )}
 
-      {imp.tipo === "visita" && (
+      {imp.tipo === "visita" && (imp.stato !== "fatto" || esami.length > 0) && (
         <div className="card">
           <div className="row between">
-            <span className="eyebrow">Esami da fare prima</span>
+            <h3>Esami da fare prima</h3>
             <button
-              className="ghost mini"
-              onClick={() =>
-                apri({
-                  k: "formImpegno",
-                  titolo: "Esame richiesto",
-                  iniziale: { tipo: "esame", per_visita_id: imp.id, specialita: "Laboratorio analisi" },
-                })
-              }
+              className="link"
+              onClick={() => apri({ k: "formImpegno", titolo: "Esame richiesto", iniziale: { tipo: "esame", per_visita_id: imp.id, specialita: "Laboratorio analisi" } })}
             >
-              + Esame
+              <Icona nome="piu" /> Esame
             </button>
           </div>
           {esami.length ? (
             esami.map((e) => (
-              <button key={e.id} className="row between ghost" style={{ color: "inherit", padding: "4px 0", justifyContent: "space-between" }} onClick={() => apri({ k: "impegno", id: e.id })}>
-                <span className="grow" style={{ textAlign: "left" }}>{e.titolo}</span>
+              <button key={e.id} className="link" style={{ color: "inherit", width: "100%", fontWeight: 400 }} onClick={() => apri({ k: "impegno", id: e.id })}>
+                <span className="grow">{e.titolo}</span>
                 <StatoChip s={e.stato} />
               </button>
             ))
           ) : (
-            <span className="small muted">Se lo specialista ha chiesto esami per questa visita, aggiungili qui: l'app calcola entro quando farli.</span>
+            <span className="muted">Se lo specialista vuole degli esami, aggiungili qui: calcolo io entro quando farli.</span>
           )}
-          {esami.length > 0 && (
-            <button className="ghost mini" style={{ justifySelf: "start" }} onClick={() => apri({ k: "ricetta", perVisitaId: imp.id })}>
+          {imp.stato !== "fatto" && (
+            <button className="link" onClick={() => apri({ k: "ricetta", perVisitaId: imp.id })}>
               Fotografa una ricetta per questa visita
             </button>
           )}
@@ -370,16 +441,16 @@ export function DettaglioImpegno({ id }: { id: string }) {
 
       {storico.length > 0 && (
         <div className="card">
-          <span className="eyebrow">Chiamate</span>
+          <h3>Chiamate</h3>
           <div className="timeline">
             {storico
               .slice()
               .reverse()
               .map((c) => (
-                <div key={c.id} className="small">
-                  <b>{relativo(g, giornoDi(c.quando))}</b>
-                  {nomeC(c.contatto_id) && ` · ${nomeC(c.contatto_id)}`}: {c.esito || "nessun posto"}
-                  {c.richiamare_il && <span className="muted"> · richiamare {giornoBreve(c.richiamare_il, g)}</span>}
+                <div key={c.id}>
+                  <b className="maiuscola">{relativo(g, giornoDi(c.quando))}</b>
+                  {nomeC(c.contatto_id) && ` (${nomeC(c.contatto_id)})`}: {c.esito || "nessun posto"}
+                  {c.richiamare_il && <span className="muted">. Richiamare il {giornoBreve(c.richiamare_il, g)}</span>}
                 </div>
               ))}
           </div>
@@ -388,47 +459,45 @@ export function DettaglioImpegno({ id }: { id: string }) {
 
       {(imp.nre || imp.priorita || imp.data_ricetta || imp.ricetta_path) && (
         <div className="card">
-          <span className="eyebrow">Ricetta</span>
+          <h3>Ricetta</h3>
           {imp.nre && <span>Codice (NRE): <b>{imp.nre}</b></span>}
-          {imp.priorita && <span>Priorità {imp.priorita}: {PRIORITA[imp.priorita]}</span>}
-          {imp.data_ricetta && <span className="small">Del {giornoBreve(imp.data_ricetta, g)}{imp.prescrittore && ` · ${imp.prescrittore}`}</span>}
-          {imp.scadenza_ricetta && <span className="small">Scade il {giornoBreve(imp.scadenza_ricetta, g)}</span>}
+          {imp.priorita && <span>Priorità {imp.priorita}. {PRIORITA[imp.priorita]}</span>}
+          {imp.data_ricetta && <span>Fatta il {giornoBreve(imp.data_ricetta, g)}{imp.prescrittore && ` da ${imp.prescrittore}`}</span>}
+          {imp.scadenza_ricetta && <span>Scade il {giornoBreve(imp.scadenza_ricetta, g)}</span>}
           {imp.ricetta_path && <FileSalvato path={imp.ricetta_path} alt="Foto della ricetta" />}
         </div>
       )}
 
       {docs.length > 0 && (
         <div className="card">
-          <span className="eyebrow">Documenti</span>
+          <h3>Documenti</h3>
           {docs.map((d) => (
-            <button key={d.id} className="ghost" style={{ justifyContent: "flex-start", padding: 0 }} onClick={() => apri({ k: "documento", id: d.id })}>
-              {d.titolo} →
+            <button key={d.id} className="link" onClick={() => apri({ k: "documento", id: d.id })}>
+              <Icona nome="documento" /> {d.titolo}
             </button>
           ))}
         </div>
       )}
-      {imp.note && <div className="card"><span className="eyebrow">Note</span><span>{imp.note}</span></div>}
+      {imp.note && (
+        <div className="card">
+          <h3>Note</h3>
+          <span style={{ whiteSpace: "pre-wrap" }}>{imp.note}</span>
+        </div>
+      )}
 
       <div className="row">
-        <button className="grow" onClick={() => apri({ k: "formImpegno", iniziale: imp, titolo: "Modifica" })}>
+        <button className="grow" onClick={modifica}>
           Modifica
         </button>
-        {conferma ? (
-          <button
-            className="grow danger"
-            onClick={async () => {
-              if (imp.ricetta_path) await backend.eliminaFile(imp.ricetta_path).catch(() => {});
-              await elimina("impegni", imp.id);
-              chiudi();
-            }}
-          >
-            Sì, elimina
-          </button>
-        ) : (
-          <button className="grow danger" onClick={() => setConferma(true)}>
-            Elimina
-          </button>
-        )}
+        <Elimina
+          className="grow"
+          testo="Elimina"
+          onElimina={async () => {
+            if (imp.ricetta_path) await backend.eliminaFile(imp.ricetta_path).catch(() => {});
+            await elimina("impegni", imp.id);
+            chiudi();
+          }}
+        />
       </div>
     </Sheet>
   );
@@ -479,7 +548,7 @@ export function FormImpegno({
     preparazione: { k: "preparazione", l: "Istruzioni prima", tipo: "textarea", hint: "Una per riga. Es: Digiuno dalla mezzanotte" },
     portare: { k: "portare", l: "Cosa portare", tipo: "textarea", hint: "Solo le richieste particolari, una per riga (tessera, impegnativa e documentazione precedente non servono: le porti sempre)" },
     nre: { k: "nre", l: "Codice ricetta (NRE)", hint: "In alto sulla ricetta, sotto il codice a barre" },
-    priorita: { k: "priorita", l: "Priorità sulla ricetta", tipo: "select", opzioni: [["", "—"], ...(Object.entries(PRIORITA) as [string, string][]).map(([k, v]) => [k, `${k} · ${v}`] as [string, string])] },
+    priorita: { k: "priorita", l: "Priorità sulla ricetta", tipo: "select", opzioni: [["", "—"], ...(Object.entries(PRIORITA) as [string, string][]).map(([k, v]) => [k, `${k}: ${v}`] as [string, string])] },
     data_ricetta: { k: "data_ricetta", l: "Data della ricetta", tipo: "date" },
     scadenza_ricetta: { k: "scadenza_ricetta", l: "La ricetta scade il", tipo: "date", hint: "Se non lo sai, chiedi al medico o al CUP" },
     prescrittore: { k: "prescrittore", l: "Chi l'ha prescritta" },
@@ -584,12 +653,12 @@ export function FormImpegno({
                 style={{ flex: 1, minWidth: 0 }}
               />
               <button className="ghost mini" aria-label="Togli questa data" onClick={() => setAltre((a) => a.filter((_, j) => j !== i))}>
-                ✕
+                <Icona nome="chiudi" />
               </button>
             </div>
           ))}
           <button className="mini" onClick={() => setAltre((a) => [...a, ""])}>
-            + Aggiungi un'altra data
+            Aggiungi un'altra data
           </button>
         </div>
       )}
@@ -618,7 +687,7 @@ export function SceltaDaPortare({ id }: { id: string }) {
             <label key={d.id} className="check-label">
               <input type="checkbox" checked={scelti.includes(d.id)} onChange={(e) => setScelti((s) => (e.target.checked ? [...s, d.id] : s.filter((x) => x !== d.id)))} />
               <span>
-                {d.titolo} <span className="hint">· {d.specialita} · {giornoBreve(d.data)}</span>
+                {d.titolo} <span className="hint">({d.specialita}, {giornoBreve(d.data)})</span>
               </span>
             </label>
           ))
@@ -670,19 +739,19 @@ export function Calendario({ spec = "Tutte", compatto = false }: { spec?: string
     setScelto(null);
   };
   return (
-    <section style={compatto ? { marginTop: 0 } : undefined}>
-      <div className="row between">
-        <button className="mini" onClick={() => cambia(-1)} aria-label="Mese precedente">
-          ←
+    <section>
+      <div className="cal-testa">
+        <button className="tondo" onClick={() => cambia(-1)} aria-label="Mese precedente">
+          <Icona nome="indietro" />
         </button>
-        <div style={{ textAlign: "center" }}>
-          {compatto ? <h3 style={{ textTransform: "capitalize" }}>{titolo}</h3> : <h2 style={{ textTransform: "capitalize" }}>{titolo}</h2>}
-          <span className="small muted">
-            {nelMese} {nelMese === 1 ? "appuntamento" : "appuntamenti"} in programma
-          </span>
+        <div style={{ textAlign: "center" }} aria-live="polite">
+          <h2 className="maiuscola">{titolo}</h2>
+          <div className="small muted">
+            {nelMese === 0 ? "nessun appuntamento" : nelMese === 1 ? "un appuntamento" : `${nelMese} appuntamenti`}
+          </div>
         </div>
-        <button className="mini" onClick={() => cambia(1)} aria-label="Mese successivo">
-          →
+        <button className="tondo" onClick={() => cambia(1)} aria-label="Mese successivo">
+          <Icona nome="freccia" />
         </button>
       </div>
       <div className="mese">
@@ -704,7 +773,7 @@ export function Calendario({ spec = "Tutte", compatto = false }: { spec?: string
               <span>{Number(d.slice(8))}</span>
               <span className="punti">
                 {imp.slice(0, 3).map((i) => (
-                  <i key={i.id} style={{ ["--c" as string]: COLORE_SPECIALITA[i.specialita] ?? COLORE_SPECIALITA.Altro }} />
+                  <i key={i.id} style={coloreSpec(i.specialita)} />
                 ))}
               </span>
             </button>
@@ -713,8 +782,16 @@ export function Calendario({ spec = "Tutte", compatto = false }: { spec?: string
       </div>
       {scelto && (
         <>
-          <h3 style={{ textTransform: "capitalize" }}>{giornoEsteso(scelto)}</h3>
-          {delGiorno.length ? delGiorno.map((i) => <ImpegnoCard key={i.id} imp={i} />) : <Vuoto>Nessun appuntamento in questo giorno.</Vuoto>}
+          <h3 className="maiuscola">{giornoEsteso(scelto)}</h3>
+          {delGiorno.length ? (
+            <div className="voci">
+              {delGiorno.map((i) => (
+                <ImpegnoRiga key={i.id} imp={i} />
+              ))}
+            </div>
+          ) : (
+            <p className="muted">Nessun appuntamento in questo giorno.</p>
+          )}
         </>
       )}
     </section>

@@ -1,10 +1,10 @@
 // Colori dell'app: ognuno sceglie il suo tema e l'aspetto (chiaro/scuro) sul proprio telefono.
 
 export const TEMI = [
-  { id: "prugna", nome: "Prugna", chiaro: "#7a2e6e", scuro: "#e3a6d6" },
-  { id: "salvia", nome: "Salvia", chiaro: "#2f6b4f", scuro: "#8fcfae" },
-  { id: "petrolio", nome: "Petrolio", chiaro: "#0b6470", scuro: "#7ccbd4" },
-  { id: "ciliegia", nome: "Ciliegia", chiaro: "#a3214a", scuro: "#f29ab4" },
+  { id: "prugna", nome: "Prugna", chiaro: "#7a2e6e", cartone: ["#ead5e6", "#3b2236"] },
+  { id: "salvia", nome: "Salvia", chiaro: "#2a6348", cartone: ["#cfe3d7", "#1d3528"] },
+  { id: "petrolio", nome: "Petrolio", chiaro: "#0b5c67", cartone: ["#c8e1e5", "#14353c"] },
+  { id: "ciliegia", nome: "Ciliegia", chiaro: "#a01f48", cartone: ["#f6d3dd", "#431c28"] },
 ] as const;
 export type Tema = (typeof TEMI)[number]["id"];
 export type Aspetto = "auto" | "chiaro" | "scuro";
@@ -34,7 +34,8 @@ export function applicaTema(tema: Tema, aspetto: Aspetto) {
   else r.dataset.aspetto = aspetto;
   const scuro = aspetto === "scuro" || (aspetto === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
   const meta = document.querySelector('meta[name="theme-color"]');
-  meta?.setAttribute("content", scuro ? "#141215" : "#f6f4f1");
+  // la barra in alto del telefono prende il colore della cartellina
+  meta?.setAttribute("content", (TEMI.find((t) => t.id === tema) ?? TEMI[0]).cartone[scuro ? 1 : 0]);
 }
 
 export function salvaTema(tema: Tema, aspetto: Aspetto) {

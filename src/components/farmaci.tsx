@@ -4,11 +4,11 @@ import { giorniRimasti, scortaAttuale } from "../../supabase/functions/_shared/a
 import { aggiungiGiorni, giornoBreve, giornoEsteso, oggi } from "../../supabase/functions/_shared/date.ts";
 import { copia, useApp } from "../lib/app.tsx";
 import { uuid } from "../lib/backend.ts";
-import { Modulo, Sheet, Vuoto, type Campo } from "./ui.tsx";
+import { Elimina, Icona, Modulo, Sheet, Testata, Vuoto, type Campo } from "./ui.tsx";
 
 const numero = (v: unknown) => Number(String(v ?? "").replace(",", ".")) || 0;
 
-/** 0.5 → "½", 1.5 → "1½" */
+/** 0.5 "½", 1.5 "1½" */
 export function quantita(n: number | undefined): string {
   if (!n) return "";
   const intero = Math.floor(n);
@@ -19,7 +19,60 @@ export function quantita(n: number | undefined): string {
 
 function orari(f: Farmaco): string {
   const m = MOMENTI.filter((x) => Number(f.momenti?.[x]) > 0).map((x) => `${NOME_MOMENTO[x]} ${quantita(f.momenti[x])}`);
-  return m.length ? m.join(" · ") : `${alGiorno(f)} al giorno`;
+  return m.length ? m.join(", ") : `${alGiorno(f)} al giorno`;
+}
+
+/** Che pillole tocca prendere a quest'ora. */
+function momentoAdesso(): Momento {
+  const h = new Date().getHours();
+  return h < 11 ? "colazione" : h < 16 ? "pranzo" : h < 21 ? "cena" : "sera";
+}
+
+/** La scatolina delle pillole con i quattro scomparti: tocchi uno scomparto e vedi cosa c'è dentro. */
+function Scatolina({ attivi }: { attivi: Farmaco[] }) {
+  const [m, setM] = useState<Momento>(momentoAdesso);
+  const di = (x: Momento) => attivi.filter((f) => Number(f.momenti?.[x]) > 0);
+  if (!MOMENTI.some((x) => di(x).length)) return null;
+  const dentro = di(m);
+  return (
+    <section>
+      <h2>Le pillole di ogni giorno</h2>
+      <div className="scatolina" role="group" aria-label="Momento della giornata">
+        {MOMENTI.map((x) => (
+          <button key={x} aria-pressed={m === x} onClick={() => setM(x)}>
+            <b>{di(x).length}</b>
+            {NOME_MOMENTO[x]}
+          </button>
+        ))}
+      </div>
+      <ul className="pillole" aria-live="polite">
+        {dentro.length ? (
+          dentro.map((f) => (
+            <li key={f.id}>
+              <b>{quantita(f.momenti[m])}</b>
+              <span>
+                {f.nome}
+                {f.quando && <span className="muted">, {f.quando.charAt(0).toLowerCase() + f.quando.slice(1)}</span>}
+              </span>
+            </li>
+          ))
+        ) : (
+          <li className="muted">Niente a {NOME_MOMENTO[m].toLowerCase()}.</li>
+        )}
+      </ul>
+    </section>
+  );
+}
+
+/** Due settimane di blister: ogni pallina piena è un giorno che la nonna ha ancora coperto. */
+function Blister({ giorni, cls }: { giorni: number; cls: string }) {
+  return (
+    <div className={"blister " + cls} aria-hidden="true">
+      {Array.from({ length: 14 }, (_, i) => (
+        <i key={i} className={i < giorni ? "piena" : ""} />
+      ))}
+    </div>
+  );
 }
 
 export function SchermataFarmaci() {
@@ -30,90 +83,94 @@ export function SchermataFarmaci() {
   const inEsaurimento = attivi.filter((f) => (giorniRimasti(f, g) ?? 99) <= 10);
   return (
     <>
-      <div className="top">
-        <h1>Farmaci</h1>
-        <button className="primary" onClick={() => apri({ k: "farmaco" })}>
-          + Farmaco
-        </button>
-      </div>
-      <section>
+      <Testata
+        titolo="Farmaci"
+        azione={
+          <button onClick={() => apri({ k: "farmaco" })} style={{ border: 0 }}>
+            <Icona nome="piu" /> Farmaco
+          </button>
+        }
+      />
+      <div className="foglio-pagina">
         {inEsaurimento.length > 0 && (
-          <button className="alert urgente" onClick={() => apri({ k: "messaggioMedico" })}>
-            <b>
-              {inEsaurimento.length} {inEsaurimento.length === 1 ? "farmaco sta" : "farmaci stanno"} per finire
-            </b>
-            <span className="small">Tocca per preparare l'email al medico di base</span>
+          <button className="primary big" onClick={() => apri({ k: "messaggioMedico" })}>
+            Chiedi {inEsaurimento.length === 1 ? "la ricetta" : `${inEsaurimento.length} ricette`} al medico
           </button>
         )}
+        <Scatolina attivi={attivi} />
+        <section>
+          <h2>Quanti ne restano</h2>
+          {attivi.length ? (
+            <div>
+              {attivi.map((f) => {
+                const r = giorniRimasti(f, g);
+                const cls = r === null ? "" : r <= 5 ? "crit" : r <= 10 ? "warn" : "";
+                return (
+                  <article className="farmaco" key={f.id}>
+                    <div>
+                      <h3>{f.nome}</h3>
+                      <span className="muted">
+                        {orari(f)}
+                      </span>
+                    </div>
+                    {r === null ? (
+                      <span className="muted">Scrivi quante ne prende e quante ce ne sono: ti avviso prima che finiscano.</span>
+                    ) : (
+                      <>
+                        <Blister giorni={r} cls={cls} />
+                        <span>
+                          {r <= 0 ? (
+                            <b className="t-crit">Finito</b>
+                          ) : (
+                            <>
+                              <b className={cls && "t-" + cls}>Bastano per {r === 1 ? "un giorno" : `${r} giorni`}</b>, fino al {giornoBreve(aggiungiGiorni(g, r), g)}
+                            </>
+                          )}
+                          <span className="muted"> ({quantita(scortaAttuale(f, g)) || "0"} in casa)</span>
+                        </span>
+                      </>
+                    )}
+                    <div className="row">
+                      <button className="grow mini" onClick={() => apri({ k: "comprato", id: f.id })}>
+                        Ho comprato
+                      </button>
+                      <button className="grow mini" onClick={() => apri({ k: "correggiScorta", id: f.id })}>
+                        Correggi
+                      </button>
+                      <button className="grow mini" onClick={() => apri({ k: "farmaco", id: f.id })}>
+                        Modifica
+                      </button>
+                    </div>
+                    {r !== null && r <= 15 && (
+                      <button className="link" style={{ alignSelf: "flex-start" }} onClick={() => apri({ k: "messaggioMedico", ids: [f.id] })}>
+                        Chiedi la ricetta al medico
+                      </button>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+          ) : (
+            <Vuoto>Aggiungi i farmaci della nonna: quante pillole a colazione, pranzo, cena e sera, e quante ce ne sono in casa.</Vuoto>
+          )}
+        </section>
         {attivi.length > 0 && (
           <button className="big" onClick={() => apri({ k: "stampaTerapia" })}>
-            Foglio delle pillole per la nonna
+            <Icona nome="documento" /> Foglio delle pillole da stampare
           </button>
         )}
-        <p className="small muted">
-          L'app toglie ogni giorno le pillole che la nonna prende. Quando comprate una scatola premi “Ho comprato”. Se i conti non tornano, premi “Correggi” e scrivi quante ce ne sono davvero.
-        </p>
-      </section>
-      <section>
-        {attivi.length ? (
-          attivi.map((f) => {
-            const r = giorniRimasti(f, g);
-            const cls = r === null ? "" : r <= 5 ? "crit" : r <= 10 ? "warn" : "";
-            return (
-              <div className="card" key={f.id}>
-                <div className="row between" style={{ alignItems: "flex-start" }}>
-                  <div className="grow">
-                    <h3>{f.nome}</h3>
-                    <span className="small muted">
-                      {orari(f)}
-                      {f.quando && ` · ${f.quando}`}
-                    </span>
-                  </div>
-                  {r !== null && <span className={"chip " + cls}>{r <= 0 ? "Finito" : `${r} giorni`}</span>}
-                </div>
-                {r !== null && (
-                  <>
-                    <div className={"bar " + cls}>
-                      <span style={{ width: Math.min(100, (r / 60) * 100) + "%" }} />
-                    </div>
-                    <span className="small muted">
-                      Circa {quantita(scortaAttuale(f, g)) || "0"} in casa · finisce verso il {giornoBreve(aggiungiGiorni(g, Math.max(0, r)), g)}
-                    </span>
-                  </>
-                )}
-                {r !== null && r <= 15 && (
-                  <button className="mini" onClick={() => apri({ k: "messaggioMedico", ids: [f.id] })}>
-                    Chiedi la ricetta al medico (email)
-                  </button>
-                )}
-                <div className="row">
-                  <button className="grow primary mini" onClick={() => apri({ k: "comprato", id: f.id })}>
-                    Ho comprato
-                  </button>
-                  <button className="grow mini" onClick={() => apri({ k: "correggiScorta", id: f.id })}>
-                    Correggi
-                  </button>
-                  <button className="grow mini" onClick={() => apri({ k: "farmaco", id: f.id })}>
-                    Modifica
-                  </button>
-                </div>
-              </div>
-            );
-          })
-        ) : (
-          <Vuoto>Aggiungi i farmaci della nonna: quante pillole a colazione, pranzo, cena e sera, e quante ce ne sono in casa.</Vuoto>
+        {sospesi.length > 0 && (
+          <section style={{ gap: 0 }}>
+            <h2 style={{ marginBottom: 6 }}>Sospesi</h2>
+            {sospesi.map((f) => (
+              <button className="vai-link" key={f.id} onClick={() => apri({ k: "farmaco", id: f.id })}>
+                {f.nome}
+                <Icona nome="freccia" />
+              </button>
+            ))}
+          </section>
         )}
-      </section>
-      {sospesi.length > 0 && (
-        <section>
-          <h2>Sospesi</h2>
-          {sospesi.map((f) => (
-            <button className="card" key={f.id} onClick={() => apri({ k: "farmaco", id: f.id })}>
-              <span>{f.nome}</span>
-            </button>
-          ))}
-        </section>
-      )}
+      </div>
     </>
   );
 }
@@ -127,7 +184,6 @@ const RAPIDI = [
 
 export function FormFarmaco({ id }: { id?: string }) {
   const { dati, salva, elimina, chiudi, toast } = useApp();
-  const [conferma, setConferma] = useState(false);
   const g = oggi();
   const esistente = dati.farmaci.find((x) => x.id === id);
   const f: Farmaco = esistente ?? { id: uuid(), nome: "", quando: "", momenti: {}, per_giorno: 0, per_scatola: 0, scorta: 0, scorta_al: g, note: "", attivo: true };
@@ -180,22 +236,13 @@ export function FormFarmaco({ id }: { id?: string }) {
         }}
         extra={
           id &&
-          (conferma ? (
-            <button
-              type="button"
-              className="danger"
-              onClick={async () => {
-                await elimina("farmaci", f.id);
-                chiudi();
-              }}
-            >
-              Sì, elimina
-            </button>
-          ) : (
-            <button type="button" className="danger" onClick={() => setConferma(true)}>
-              Elimina farmaco
-            </button>
-          ))
+          <Elimina
+            testo="Elimina farmaco"
+            onElimina={async () => {
+              await elimina("farmaci", f.id);
+              chiudi();
+            }}
+          />
         }
       />
     </Sheet>
@@ -222,7 +269,7 @@ export function FormComprato({ id }: { id: string }) {
     if (diversa && ricorda && base === 0) nuovo.per_scatola = totale;
     await salva("farmaci", nuovo);
     const giorni = giorniRimasti(nuovo, g);
-    toast(`Aggiunte ${quantita(totale)} pillole${giorni !== null ? ` · ora bastano ${giorni} giorni` : ""}`);
+    toast(`Aggiunte ${quantita(totale)} pillole${giorni !== null ? `: ora bastano per ${giorni} giorni` : ""}`);
     chiudi();
   };
 
@@ -230,15 +277,15 @@ export function FormComprato({ id }: { id: string }) {
     <Sheet titolo={"Ho comprato: " + f.nome}>
       <p className="muted">Adesso in casa: circa {quantita(scortaAttuale(f, g)) || "0"} pillole.</p>
       {!diversa ? (
-        <div className="card" style={{ alignItems: "center", textAlign: "center" }}>
+        <div className="stack" style={{ alignItems: "center", textAlign: "center" }}>
           <span className="eyebrow">Quante scatole?</span>
           <div className="contatore">
             <button aria-label="Una scatola in meno" disabled={scatole <= 1} onClick={() => setScatole((n) => Math.max(1, n - 1))}>
-              −
+              <Icona nome="meno" />
             </button>
             <b aria-live="polite">{scatole}</b>
             <button aria-label="Una scatola in più" onClick={() => setScatole((n) => Math.min(20, n + 1))}>
-              +
+              <Icona nome="piu" />
             </button>
           </div>
           <span>
@@ -265,7 +312,7 @@ export function FormComprato({ id }: { id: string }) {
           )}
           {base > 0 && (
             <button className="ghost mini" style={{ alignSelf: "flex-start" }} onClick={() => setDiversa(false)}>
-              ← Torna alle scatole da {quantita(base)}
+              Torna alle scatole da {quantita(base)}
             </button>
           )}
         </div>
@@ -323,7 +370,7 @@ export function StampaTerapia() {
         <div className="foglio">
           <h1>Le pillole di {nome}</h1>
           <p className="muted">Aggiornato {giornoEsteso(oggi())}</p>
-          <div style={{ overflowX: "auto" }}>
+          <div style={{ overflowX: "auto" }} tabIndex={0} role="region" aria-label="Tabella delle pillole">
             <table className="terapia">
               <thead>
                 <tr>
@@ -352,7 +399,7 @@ export function StampaTerapia() {
           </div>
           {attivi.some((f) => !MOMENTI.some((m) => Number(f.momenti?.[m]) > 0)) && (
             <p className="small no-print" style={{ color: "var(--warn)" }}>
-              Alcuni farmaci non hanno gli orari: aprili in Farmaci → Modifica e indica quante a colazione, pranzo, cena e sera.
+              Alcuni farmaci non hanno gli orari: aprili in Farmaci Modifica e indica quante a colazione, pranzo, cena e sera.
             </p>
           )}
         </div>
@@ -431,7 +478,7 @@ export function MessaggioMedico({ ids = [] }: { ids?: string[] }) {
               <span>
                 {f.nome}{" "}
                 <span className="hint" style={{ color: r !== null && r <= 5 ? "var(--crit)" : undefined }}>
-                  · {r === null ? "–" : r <= 0 ? "finito" : `${r} giorni`}
+                  ({r === null ? "scorta non segnata" : r <= 0 ? "finito" : r === 1 ? "un giorno" : `${r} giorni`})
                 </span>
               </span>
             </label>
@@ -439,9 +486,9 @@ export function MessaggioMedico({ ids = [] }: { ids?: string[] }) {
         })}
       </div>
       <div className="card" style={{ gap: 4 }}>
-        <span className="eyebrow">A</span>
+        <span className="muted small">A</span>
         <span>{email || <span className="muted">manca l'email del medico</span>}</span>
-        <span className="eyebrow" style={{ marginTop: 6 }}>Oggetto</span>
+        <span className="muted small" style={{ marginTop: 6 }}>Oggetto</span>
         <span>{oggetto}</span>
       </div>
       <label htmlFor="bozza">
@@ -489,16 +536,16 @@ export function MessaggioMedico({ ids = [] }: { ids?: string[] }) {
       {!medico ? (
         <div className="alert small">
           Il medico di base non è in Rubrica.
-          <button className="ghost" style={{ justifyContent: "flex-start", padding: 0 }} onClick={() => apri({ k: "contatto" })}>
-            Aggiungi il medico di base con la sua email →
+          <button className="link" onClick={() => apri({ k: "contatto" })}>
+            Aggiungi il medico di base con la sua email
           </button>
         </div>
       ) : (
         !email && (
           <div className="alert small">
             Manca l'email di {medico.nome}: l'app di posta si apre senza destinatario.
-            <button className="ghost" style={{ justifyContent: "flex-start", padding: 0 }} onClick={() => apri({ k: "contatto", id: medico.id })}>
-              Aggiungi l'email in Rubrica →
+            <button className="link" onClick={() => apri({ k: "contatto", id: medico.id })}>
+              Aggiungi l'email in Rubrica
             </button>
           </div>
         )

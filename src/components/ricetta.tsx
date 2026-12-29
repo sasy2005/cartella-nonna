@@ -2,17 +2,17 @@ import { useRef, useState } from "react";
 import { SPECIALITA, type Impegno } from "../../supabase/functions/_shared/tipi.ts";
 import { aggiungiGiorni } from "../../supabase/functions/_shared/date.ts";
 import { blobBase64, comprimiImmagine, useApp } from "../lib/app.tsx";
-import { Sheet } from "./ui.tsx";
+import { Icona, Sheet } from "./ui.tsx";
 import { ScattaFoglio } from "./prenotazione.tsx";
 import { uuid } from "../lib/backend.ts";
 
 /** Foto della ricetta → lettura automatica → modulo già compilato da controllare. */
-export function SchermataRicetta({ perVisitaId }: { perVisitaId?: string }) {
+export function SchermataRicetta({ perVisitaId, statoIniziale }: { perVisitaId?: string; statoIniziale?: Impegno["stato"] }) {
   const { backend, sostituisci, toast } = useApp();
-  const [fase, setFase] = useState<"stato" | "scegli" | "leggo" | "foglio">("stato");
+  const [fase, setFase] = useState<"stato" | "scegli" | "leggo" | "foglio">(statoIniziale === "prenotato" ? "foglio" : "stato");
   const [idNuovo] = useState(uuid);
   const [dallaRicetta, setDallaRicetta] = useState<Partial<Impegno>>({});
-  const [stato, setStato] = useState<Impegno["stato"]>("da_prenotare");
+  const [stato, setStato] = useState<Impegno["stato"]>(statoIniziale ?? "da_prenotare");
   const [anteprima, setAnteprima] = useState("");
   const foto = useRef<HTMLInputElement>(null);
   const album = useRef<HTMLInputElement>(null);
@@ -23,7 +23,7 @@ export function SchermataRicetta({ perVisitaId }: { perVisitaId?: string }) {
     sostituisci({
       k: "formImpegno",
       iniziale: { ...base, ...p, stato, ...(stato === "fatto" ? { referto_ritirato: true } : {}) },
-      titolo: `Controlla e salva · ${NOMI[stato]}`,
+      titolo: "Controlla e salva",
     });
   /** Dopo la ricetta: se è già prenotata, chiede anche il foglio di prenotazione. */
   const dopoRicetta = (p: Partial<Impegno>) => {
@@ -77,7 +77,7 @@ export function SchermataRicetta({ perVisitaId }: { perVisitaId?: string }) {
   }
 
   return (
-    <Sheet titolo="Nuova ricetta">
+    <Sheet titolo={statoIniziale === "prenotato" ? "Foglio di prenotazione" : "Nuova ricetta"}>
       {fase === "stato" ? (
         <div className="stack">
           <p className="muted">Questa ricetta è…</p>
@@ -103,17 +103,15 @@ export function SchermataRicetta({ perVisitaId }: { perVisitaId?: string }) {
         </div>
       ) : fase === "foglio" ? (
         <div className="stack">
-          <div className="alert ok">
-            <b>{dallaRicetta.titolo || "Ricetta"}: fatto</b>
-            <span className="small">Ora fotografa il foglio di prenotazione: leggo data, ora, dove andare, le istruzioni e cosa portare.</span>
-          </div>
+          {(dallaRicetta.titolo || dallaRicetta.ricetta_path) && <p className="t-ok">Ricetta letta{dallaRicetta.titolo ? `: ${dallaRicetta.titolo}` : ""}</p>}
+          <p>Fotografa il foglio di prenotazione: leggo data, ora, dove andare, le istruzioni e cosa portare.</p>
           <ScattaFoglio
             imp={{ ...base, ...dallaRicetta }}
             fatto={({ campi, documento, altreDate }) =>
               sostituisci({
                 k: "formImpegno",
                 iniziale: { ...base, ...dallaRicetta, ...campi, stato: "prenotato" },
-                titolo: "Controlla e salva · già prenotata",
+                titolo: "Controlla e salva",
                 documento,
                 altreDate,
               })
@@ -129,8 +127,8 @@ export function SchermataRicetta({ perVisitaId }: { perVisitaId?: string }) {
         </div>
       ) : (
         <div className="stack">
-          <button className="ghost" style={{ alignSelf: "flex-start", padding: 0, minHeight: 0 }} onClick={() => setFase("stato")}>
-            ← Ricetta {NOMI[stato]}
+          <button className="link" style={{ alignSelf: "flex-start" }} onClick={() => setFase("stato")}>
+            <Icona nome="indietro" /> Ricetta {NOMI[stato]}
           </button>
           <p className="muted">
             Fotografa la ricetta dall'alto, con buona luce, tutta dentro l'inquadratura. {backend.modalita === "cloud" && "Leggo io codice, esame e priorità."}
@@ -138,7 +136,7 @@ export function SchermataRicetta({ perVisitaId }: { perVisitaId?: string }) {
           <input ref={foto} type="file" accept="image/*" capture="environment" hidden onChange={(e) => gestisci(e.target.files?.[0])} />
           <input ref={album} type="file" accept="image/*" hidden onChange={(e) => gestisci(e.target.files?.[0])} />
           <button className="primary big" onClick={() => foto.current?.click()}>
-            Scatta una foto
+            <Icona nome="fotocamera" /> Scatta una foto
           </button>
           <button className="big" onClick={() => album.current?.click()}>
             Scegli una foto già fatta

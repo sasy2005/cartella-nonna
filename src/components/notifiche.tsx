@@ -111,27 +111,27 @@ export function CardNotifiche() {
       {backend.modalita === "cloud" && ultimo !== undefined && (
         <p className={"small " + (ultimo && Date.now() - new Date(ultimo.quando).getTime() > 36 * 3600 * 1000 ? "chip blocco warn" : "muted")}>
           {ultimo
-            ? `Ultimo controllo: ${new Date(ultimo.quando).toLocaleString("it-IT", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} · ${
+            ? `Ultimo controllo: ${new Date(ultimo.quando).toLocaleString("it-IT", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}, ${
                 ultimo.niente ? "niente da ricordare" : `${ultimo.notifiche} ${ultimo.notifiche === 1 ? "notifica inviata" : "notifiche inviate"}`
-              }${ultimo.errori?.length ? ` · ${ultimo.errori.length} problemi` : ""}`
+              }${ultimo.errori?.length ? `, ${ultimo.errori.length} problemi` : ""}`
             : "Il primo riepilogo partirà domattina alle 7."}
         </p>
       )}
       {backend.modalita === "demo" ? (
-        <p className="small muted">Funzionano quando l'app è collegata a Supabase.</p>
+        <p className="small muted">In modalità prova non partono.</p>
       ) : stato === "carico" ? (
         <div className="spinner" />
       ) : stato === "ios-home" ? (
         <div className="alert info small">
-          Su iPhone le notifiche funzionano solo aprendo l'app dall'icona sulla schermata Home. In Safari: tasto Condividi → “Aggiungi alla schermata Home”, poi apri l'app da lì e torna qui.
+          Su iPhone le notifiche funzionano solo aprendo l'app dall'icona sulla schermata Home. In Safari: tasto Condividi, poi “Aggiungi alla schermata Home”, poi apri l'app da lì e torna qui.
         </div>
       ) : stato === "non-supportato" ? (
         <div className="alert small">Questo browser non supporta le notifiche. Su Android usa Chrome, su iPhone apri l'app dalla schermata Home.</div>
       ) : stato === "negato" ? (
         <div className="alert small">
           Le notifiche sono bloccate per questo sito. Per sbloccarle:
-          <br />• <b>Android</b>: Impostazioni del telefono → App → Chrome (o l'app “Nonna”) → Notifiche → attiva.
-          <br />• <b>iPhone</b>: Impostazioni → Notifiche → Nonna → Consenti notifiche.
+          <br />• <b>Android</b>: Impostazioni del telefono, App, Chrome (o l'app “Nonna”), Notifiche: attiva.
+          <br />• <b>iPhone</b>: Impostazioni, Notifiche, Nonna: consenti notifiche.
           <br />Poi riapri l'app.
         </div>
       ) : stato === "spente" ? (

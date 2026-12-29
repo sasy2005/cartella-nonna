@@ -7,7 +7,12 @@ App per il telefono che tiene in ordine visite, esami, ricette, farmaci e docume
 - **Fotografa una ricetta**: Claude legge codice, esame e priorità e compila tutto.
 - **Sto chiamando**: tutti i dati da dire al CUP a caratteri grandi, i numeri da chiamare, il registro dei "nessun posto, richiamare lunedì".
 - **Farmaci**: scorte e avviso 10 giorni prima che finiscano, con il messaggio per il medico già pronto.
-- **Rubrica** e **Archivio** dei referti per reparto.
+- **Archivio** dei referti, con gli esami del sangue e il loro andamento nel tempo. **Rubrica** da Visite e da Impostazioni.
 - **Notifiche** sul telefono ogni mattina (e WhatsApp facoltativo).
 
 Per metterla online segui **[GUIDA.md](GUIDA.md)**.
+
+## Prove
+
+- `npm test`: la logica (scadenze, farmaci, esami, calendario).
+- `npm run test:app`: tutta l'app in un browser vero con dati inventati (serve Playwright). Con `SCATTI=cartella` salva anche le foto delle schermate.

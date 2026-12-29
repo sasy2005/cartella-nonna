@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useApp } from "../lib/app.tsx";
-import { Modulo, Sheet, type Campo } from "./ui.tsx";
+import { Icona, Modulo, Sheet, type Campo } from "./ui.tsx";
 import { CardNotifiche } from "./notifiche.tsx";
 import { TEMI, leggiTema, salvaTema, type Aspetto, type Tema } from "../lib/tema.ts";
 
@@ -12,11 +12,11 @@ function CardAspetto() {
   };
   return (
     <div className="card">
-      <h3>Colori</h3>
+      <h3>Colore della cartellina</h3>
       <div className="temi">
         {TEMI.map((t) => (
           <button key={t.id} aria-pressed={scelta.tema === t.id} onClick={() => cambia(t.id, scelta.aspetto)}>
-            <span className="campione" style={{ ["--c" as string]: t.chiaro }} />
+            <span className="campione" style={{ ["--c" as string]: t.chiaro }} aria-hidden="true" />
             {t.nome}
           </button>
         ))}
@@ -83,14 +83,28 @@ export function SchermataImpostazioni() {
 
   return (
     <Sheet titolo="Impostazioni">
-      <a className="card" href="./guida.html" style={{ textDecoration: "none", color: "inherit", fontWeight: 400 }}>
-        <b>Come funziona l'app</b>
-        <span className="small muted">Una guida breve con le foto, da leggere con calma</span>
-      </a>
-      <button className="card" onClick={() => apri({ k: "profilo" })}>
-        <b>Dati della nonna</b>
-        <span className="small muted">{dati.profilo.nome || "Nome, codice fiscale, tessera, esenzioni"}</span>
-      </button>
+      <div className="voci">
+        {(
+          [
+            ["persona", "Dati della nonna", "Codice fiscale, tessera, esenzioni", () => apri({ k: "profilo" })],
+            ["libretto", "Rubrica", "Il CUP e i medici", () => apri({ k: "rubrica" })],
+            ["documento", "Come funziona l'app", "Guida breve con le foto", () => (location.href = "./guida.html")],
+          ] as [string, string, string, () => void][]
+        ).map(([icona, t, d, azione]) => (
+          <button key={t} className="voce" style={{ alignItems: "center" }} onClick={azione}>
+            <span className="segno">
+              <Icona nome={icona} />
+            </span>
+            <span className="testo">
+              <b>{t}</b>
+              <span className="muted">{d}</span>
+            </span>
+            <span className="vai">
+              <Icona nome="freccia" />
+            </span>
+          </button>
+        ))}
+      </div>
 
       <CardNotifiche />
 

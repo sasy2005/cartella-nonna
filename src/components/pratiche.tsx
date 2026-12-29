@@ -97,15 +97,14 @@ export function SchedaPratica({ id }: { id?: string }) {
   return (
     <Sheet
       sopra={<span className="eyebrow">{fatti} di {p.passi.length} passi fatti</span>}
-      titolo={
-        <input
+      titolo={p.titolo}
+    >
+      <input
           aria-label="Titolo della pratica"
           defaultValue={p.titolo}
           style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: "1.2rem" }}
           onBlur={(e) => e.target.value.trim() && e.target.value !== p.titolo && aggiorna({ titolo: e.target.value.trim() })}
         />
-      }
-    >
       <div className="card">
         {p.passi.map((x, i) => (
           <div key={x.id} className="row" style={{ flexWrap: "nowrap", alignItems: "flex-start" }}>

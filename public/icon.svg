@@ -1,9 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#1f5f8b"/>
-  <rect x="112" y="128" width="288" height="272" rx="36" fill="#ffffff"/>
-  <rect x="112" y="128" width="288" height="76" rx="36" fill="#dbe8f2"/>
-  <rect x="112" y="168" width="288" height="36" fill="#dbe8f2"/>
-  <rect x="168" y="96" width="32" height="72" rx="16" fill="#ffffff"/>
-  <rect x="312" y="96" width="32" height="72" rx="16" fill="#ffffff"/>
-  <path d="M256 360c-56-40-84-68-84-100a40 40 0 0 1 84-18 40 40 0 0 1 84 18c0 32-28 60-84 100z" fill="#c0392b"/>
+  <rect width="512" height="512" fill="#7a2e6e"/>
+  <path d="M96 172a24 24 0 0 1 24-24h88l34 36h150a24 24 0 0 1 24 24v176a24 24 0 0 1-24 24H120a24 24 0 0 1-24-24z" fill="#d9a9cf"/>
+  <rect x="136" y="128" width="240" height="220" rx="16" fill="#fff"/>
+  <rect x="164" y="160" width="136" height="38" rx="9" fill="#ffe14d"/>
+  <rect x="96" y="232" width="320" height="176" rx="24" fill="#ead5e6"/>
+  <path d="M256 384c-37-26-58-46-58-71a29 29 0 0 1 58-11 29 29 0 0 1 58 11c0 25-21 45-58 71z" fill="#7a2e6e"/>
 </svg>

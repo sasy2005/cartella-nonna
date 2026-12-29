@@ -1,165 +1,106 @@
 import { useEffect, useRef, useState } from "react";
 import { SPECIALITA, TIPO_ESAMI_SANGUE, type Documento, type Valore } from "../../supabase/functions/_shared/tipi.ts";
-import { giornoBreve, giornoEsteso, oggi } from "../../supabase/functions/_shared/date.ts";
+import { giornoBreve, oggi } from "../../supabase/functions/_shared/date.ts";
 import { blobBase64, comprimiImmagine, useApp } from "../lib/app.tsx";
 import { uuid } from "../lib/backend.ts";
-import { confronta, esamiDelSangue, type Riga } from "../lib/esami.ts";
-import { FileSalvato, Miniatura, Modulo, Sheet, SpecChip, Vuoto, type Campo, type Valori } from "./ui.tsx";
+import { confronta, esamiDelSangue } from "../lib/esami.ts";
+import { ElencoValori, UltimiEsami } from "./esami.tsx";
+import { Elimina, FileSalvato, Icona, Miniatura, Modulo, Sheet, SpecChip, Testata, Vuoto, type Campo, type Valori } from "./ui.tsx";
 
 export const TIPI_DOC = ["Referto", TIPO_ESAMI_SANGUE, "Esami", "Prenotazione", "Ricetta", "Piano terapeutico", "Lettera di dimissione", "Certificato", "Altro"];
 
-const NUOVI_ESAMI: Partial<Documento> = { tipo: TIPO_ESAMI_SANGUE, titolo: TIPO_ESAMI_SANGUE, specialita: "Laboratorio analisi" };
-
-/** Tabella dei valori, con quelli fuori norma in evidenza e la freccia rispetto alla volta prima. */
-function TabellaValori({ righe, tutte = false }: { righe: Riga[]; tutte?: boolean }) {
-  const [aperta, setAperta] = useState(tutte);
-  // prima quelli fuori norma, poi gli altri nell'ordine del referto
-  const ordinate = [...righe.filter((r) => r.fuori), ...righe.filter((r) => !r.fuori)];
-  const visibili = aperta ? ordinate : ordinate.slice(0, 8);
-  const freccia = (r: Riga) => (r.andamento === "su" ? "↑" : r.andamento === "giu" ? "↓" : r.andamento === "uguale" ? "=" : "");
-  return (
-    <div className="stack" style={{ gap: 6 }}>
-      <table className="valori">
-        <tbody>
-          {visibili.map((r, i) => (
-            <tr key={i} className={r.fuori ? "fuori" : ""}>
-              <td>
-                {r.nome}
-                {r.riferimento && <span className="rif">{r.riferimento}</span>}
-              </td>
-              <td className="num">
-                <b>{r.valore}</b> <span className="unita">{r.unita}</span>
-                {r.fuori && <span className="segno">{r.fuori === "alto" ? " alto" : " basso"}</span>}
-              </td>
-              <td className="freccia" title={r.prima ? `Prima: ${r.prima}` : ""}>
-                {freccia(r)}
-                {r.prima && <span className="prima">{r.prima}</span>}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {ordinate.length > 8 && (
-        <button className="ghost mini" style={{ alignSelf: "flex-start" }} onClick={() => setAperta((a) => !a)}>
-          {aperta ? "Mostra meno" : `Mostra tutti i ${ordinate.length} valori`}
-        </button>
-      )}
-    </div>
-  );
-}
-
-/** Riquadro fisso in cima all'Archivio: gli ultimi esami del sangue. */
-function UltimiEsami() {
-  const { dati, apri } = useApp();
-  const tutti = esamiDelSangue(dati.documenti);
-  const ultimo = tutti[0];
-  if (!ultimo)
-    return (
-      <button className="card esami-fissi" onClick={() => apri({ k: "formDocumento", iniziale: NUOVI_ESAMI })}>
-        <span className="eyebrow">In evidenza</span>
-        <b>Ultimi esami del sangue</b>
-        <span className="small muted">Carica la foto o il PDF degli ultimi esami: leggo i valori e la prossima volta ti dico se sono saliti o scesi.</span>
-      </button>
-    );
-  const righe = confronta(ultimo, tutti.slice(1));
-  const fuori = righe.filter((r) => r.fuori).length;
-  return (
-    <div className="card esami-fissi">
-      <div className="row between" style={{ alignItems: "flex-start" }}>
-        <div className="grow">
-          <span className="eyebrow">In evidenza · ultimi esami del sangue</span>
-          <h2 style={{ textTransform: "capitalize" }}>{giornoEsteso(ultimo.data)}</h2>
-        </div>
-        {righe.length > 0 && <span className={"chip " + (fuori ? "crit" : "ok")}>{fuori ? `${fuori} fuori norma` : "tutto nella norma"}</span>}
-      </div>
-      {righe.length ? (
-        <>
-          <TabellaValori righe={righe} />
-          {tutti.length > 1 && <span className="small muted">Le frecce confrontano con gli esami del {giornoBreve(tutti[1].data)}.</span>}
-        </>
-      ) : (
-        <span className="small muted">Valori non ancora letti: apri il referto e premi “Leggi i valori”.</span>
-      )}
-      <div className="row">
-        <button className="grow mini" onClick={() => apri({ k: "documento", id: ultimo.id })}>
-          Apri il referto
-        </button>
-        <button className="grow mini primary" onClick={() => apri({ k: "formDocumento", iniziale: NUOVI_ESAMI })}>
-          + Nuovi esami
-        </button>
-      </div>
-      {tutti.length > 1 && (
-        <div className="row" style={{ gap: 6 }}>
-          <span className="small muted">Precedenti:</span>
-          {tutti.slice(1, 6).map((d) => (
-            <button key={d.id} className="mini" style={{ minHeight: 30, padding: "2px 10px" }} onClick={() => apri({ k: "documento", id: d.id })}>
-              {giornoBreve(d.data)}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
+type Parte = "documenti" | "esami";
 
 export function SchermataArchivio() {
   const { dati, apri } = useApp();
+  const [parte, setParte] = useState<Parte>("documenti");
   const [spec, setSpec] = useState("Tutte");
   const [cerca, setCerca] = useState("");
   const g = oggi();
   const q = cerca.trim().toLowerCase();
   const lista = dati.documenti
-    .filter((d) => (spec === "Tutte" || d.specialita === spec) && (!q || (d.titolo + " " + d.note + " " + d.tipo + " " + (d.valori ?? []).map((v) => v.nome).join(" ")).toLowerCase().includes(q)))
+    .filter((d) => (spec === "Tutte" || d.specialita === spec) && (!q || (d.titolo + " " + d.specialita + " " + d.note + " " + d.tipo + " " + (d.valori ?? []).map((v) => v.nome).join(" ")).toLowerCase().includes(q)))
     .sort((a, b) => b.data.localeCompare(a.data));
-  const usate = ["Tutte", ...SPECIALITA.filter((s) => dati.documenti.some((d) => d.specialita === s))];
+  const usate = SPECIALITA.filter((s) => dati.documenti.some((d) => d.specialita === s));
+  const anni = [...new Set(lista.map((d) => d.data.slice(0, 4)))];
+  const sangue = esamiDelSangue(dati.documenti)[0];
+  const fuori = (sangue?.valori ?? []).filter((v) => v.fuori).length;
   return (
     <>
-      <div className="top">
-        <h1>Archivio</h1>
-        <button className="primary" onClick={() => apri({ k: "formDocumento", iniziale: { specialita: spec !== "Tutte" ? spec : "Medicina generale" } })}>
-          + Documento
-        </button>
-      </div>
-      <section>
-        <UltimiEsami />
-      </section>
-      <section>
-        <label htmlFor="cerca">
-          <span className="hint">Cerca</span>
-          <input id="cerca" value={cerca} onChange={(e) => setCerca(e.target.value)} placeholder="Es: ecografia, glicata…" />
-        </label>
-        <div className="filters">
-          {usate.map((s) => (
-            <button key={s} className="mini" aria-pressed={spec === s} onClick={() => setSpec(s)}>
-              {s}
-            </button>
-          ))}
-        </div>
-      </section>
-      <section>
-        {lista.length ? (
-          <div className="grid">
-            {lista.map((d) => (
-              <button key={d.id} className="doc" onClick={() => apri({ k: "documento", id: d.id })}>
-                <div className="thumb">
-                  <Miniatura path={d.file_path} tipo={d.file_tipo} />
-                </div>
-                <div className="meta">
-                  <b className="small">{d.titolo}</b>
-                  <span className="small muted">
-                    {d.tipo} · {giornoBreve(d.data, g)}
-                  </span>
-                  <span>
-                    <SpecChip s={d.specialita} />
-                  </span>
-                </div>
-              </button>
-            ))}
-          </div>
+      <Testata<Parte>
+        titolo="Archivio"
+        attiva={parte}
+        scegli={setParte}
+        linguette={[
+          ["documenti", "Documenti", dati.documenti.length],
+          ["esami", "Esami del sangue"],
+        ]}
+      />
+      <div className="foglio-pagina" style={{ gap: 24 }}>
+        {parte === "esami" ? (
+          <UltimiEsami />
         ) : (
-          <Vuoto>Nessun documento. Fotografa un referto o carica un PDF per iniziare.</Vuoto>
+          <>
+            {!q && spec === "Tutte" && (
+              <button className="alert info" onClick={() => setParte("esami")}>
+                <b>{sangue ? `Ultimi esami del sangue: ${giornoBreve(sangue.data, g)}` : "Esami del sangue"}</b>
+                <span className="small">
+                  {!sangue ? "Carica foto o PDF: leggo io i valori" : fuori ? `${fuori} valori fuori norma. Tocca per vederli` : sangue.valori?.length ? "Tutto nella norma" : "Tocca per vederli"}
+                </span>
+              </button>
+            )}
+            {dati.documenti.length > 0 && (
+              <div className="stack" style={{ gap: 10 }}>
+                <div className="cerca">
+                  <Icona nome="cerca" />
+                  <input type="search" aria-label="Cerca un documento" value={cerca} onChange={(e) => setCerca(e.target.value)} placeholder="Cerca: ecografia, glicata…" />
+                </div>
+                {usate.length > 1 && (
+                  <select className="filtro-reparto" aria-label="Reparto" value={spec} onChange={(e) => setSpec(e.target.value)}>
+                    <option value="Tutte">Tutti i reparti</option>
+                    {usate.map((s) => (
+                      <option key={s}>{s}</option>
+                    ))}
+                  </select>
+                )}
+              </div>
+            )}
+            {anni.map((anno) => (
+              <section key={anno} style={{ gap: 8 }}>
+                <h2 className="mese-titolo">{anno}</h2>
+                <div className="voci">
+                  {lista
+                    .filter((d) => d.data.startsWith(anno))
+                    .map((d) => (
+                      <button key={d.id} className="voce" onClick={() => apri({ k: "documento", id: d.id })}>
+                        <span className="thumb">
+                          <Miniatura path={d.file_path} tipo={d.file_tipo} />
+                        </span>
+                        <span className="testo">
+                          <b>{d.titolo}</b>
+                          <span className="muted">
+                            {d.tipo !== d.titolo && `${d.tipo}, `}
+                            {giornoBreve(d.data, g)}
+                          </span>
+                          <span className="row" style={{ gap: 6 }}>
+                            <SpecChip s={d.specialita} />
+                          </span>
+                        </span>
+                        <span className="vai">
+                          <Icona nome="freccia" />
+                        </span>
+                      </button>
+                    ))}
+                </div>
+              </section>
+            ))}
+            {!lista.length && <Vuoto>{q || spec !== "Tutte" ? "Non trovo documenti così. Prova con un'altra parola o togli il reparto." : "Ancora nessun documento. Fotografa un referto o carica un PDF: lo ritrovi qui."}</Vuoto>}
+            <button className="big" onClick={() => apri({ k: "formDocumento", iniziale: { specialita: spec !== "Tutte" ? spec : "Medicina generale" } })}>
+              <Icona nome="piu" /> Aggiungi un documento
+            </button>
+          </>
         )}
-      </section>
+      </div>
     </>
   );
 }
@@ -173,7 +114,6 @@ async function leggiValori(backend: ReturnType<typeof useApp>["backend"], path: 
 
 export function DettaglioDocumento({ id }: { id: string }) {
   const { dati, apri, elimina, chiudi, backend, salva, toast } = useApp();
-  const [conferma, setConferma] = useState(false);
   const [leggo, setLeggo] = useState(false);
   const d = dati.documenti.find((x) => x.id === id);
   if (!d) return null;
@@ -181,14 +121,11 @@ export function DettaglioDocumento({ id }: { id: string }) {
   const esami = d.tipo === TIPO_ESAMI_SANGUE;
   const precedenti = esamiDelSangue(dati.documenti).filter((x) => x.data < d.data);
   return (
-    <Sheet titolo={d.titolo} sopra={<span className="eyebrow">{d.tipo} · {giornoBreve(d.data)}</span>}>
-      <div className="row">
-        <SpecChip s={d.specialita} />
-      </div>
+    <Sheet titolo={d.titolo} sopra={<div className="row"><SpecChip s={d.specialita} /><span className="muted">{giornoBreve(d.data)}</span></div>}>
       {esami && (d.valori?.length ?? 0) > 0 && (
         <div className="card">
-          <span className="eyebrow">Valori ({d.valori!.length})</span>
-          <TabellaValori righe={confronta(d, precedenti)} tutte />
+          <h3>{d.valori!.length} valori</h3>
+          <ElencoValori righe={confronta(d, precedenti)} tutte />
         </div>
       )}
       {esami && d.file_path && backend.modalita === "cloud" && (
@@ -213,30 +150,23 @@ export function DettaglioDocumento({ id }: { id: string }) {
       {d.file_path ? <FileSalvato path={d.file_path} tipo={d.file_tipo} alt={d.titolo} /> : <Vuoto>Nessuna foto o PDF.</Vuoto>}
       {d.note && <div className="card" style={{ whiteSpace: "pre-wrap" }}>{d.note}</div>}
       {imp && (
-        <button className="ghost" style={{ justifyContent: "flex-start" }} onClick={() => apri({ k: "impegno", id: imp.id })}>
-          Collegato a: {imp.titolo} →
+        <button className="link" onClick={() => apri({ k: "impegno", id: imp.id })}>
+          Fa parte di: {imp.titolo}
         </button>
       )}
       <div className="row">
         <button className="grow" onClick={() => apri({ k: "formDocumento", iniziale: { ...d } })}>
           Modifica
         </button>
-        {conferma ? (
-          <button
-            className="grow danger"
-            onClick={async () => {
-              if (d.file_path) await backend.eliminaFile(d.file_path).catch(() => {});
-              await elimina("documenti", d.id);
-              chiudi();
-            }}
-          >
-            Sì, elimina
-          </button>
-        ) : (
-          <button className="grow danger" onClick={() => setConferma(true)}>
-            Elimina
-          </button>
-        )}
+        <Elimina
+          className="grow"
+          testo="Elimina"
+          onElimina={async () => {
+            if (d.file_path) await backend.eliminaFile(d.file_path).catch(() => {});
+            await elimina("documenti", d.id);
+            chiudi();
+          }}
+        />
       </div>
     </Sheet>
   );
@@ -345,11 +275,10 @@ export function FormDocumento({ iniziale, file: fileCondiviso }: { iniziale: Par
       )}
       {valori.length > 0 && (
         <div className="card">
-          <span className="eyebrow">
-            Valori letti: {valori.length}
-            {valori.some((x) => x.fuori) ? ` · ${valori.filter((x) => x.fuori).length} fuori norma` : ""}
-          </span>
-          <TabellaValori righe={valori.map((x) => ({ ...x, andamento: "" as const }))} />
+          <h3>
+            {valori.length} valori letti{valori.some((x) => x.fuori) ? `, ${valori.filter((x) => x.fuori).length} fuori norma` : ""}
+          </h3>
+          <ElencoValori righe={valori.map((x) => ({ ...x, andamento: "" as const }))} />
           <span className="small muted">Controlla che corrispondano al foglio.</span>
         </div>
       )}

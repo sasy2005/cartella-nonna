@@ -12,7 +12,10 @@ export type Vista =
   | { k: "prenotato"; impegnoId: string; contattoId: string | null }
   | { k: "fatto"; impegnoId: string }
   | { k: "prossimo"; visitaId: string }
-  | { k: "ricetta"; perVisitaId?: string }
+  | { k: "aggiungi" }
+  | { k: "rubrica" }
+  | { k: "valore"; nome: string }
+  | { k: "ricetta"; perVisitaId?: string; stato?: Impegno["stato"] }
   | { k: "contatto"; id?: string }
   | { k: "documento"; id: string }
   | { k: "formDocumento"; iniziale: Record<string, unknown>; file?: File }
@@ -146,21 +149,45 @@ export function AppProvider({
     [backend, toast],
   );
 
-  const apri = useCallback((v: Vista) => setPila((p) => [...p, v]), []);
-  const chiudi = useCallback((n = 1) => setPila((p) => p.slice(0, Math.max(0, p.length - n))), []);
-  const sostituisci = useCallback((v: Vista) => setPila((p) => [...p.slice(0, -1), v]), []);
+  // La pila e la cronologia del telefono vanno insieme: una voce per ogni schermata aperta.
+  // Così "indietro" chiude una schermata alla volta e non restano voci vuote da scorrere.
+  const pilaRef = useRef<Vista[]>([]);
+  const imposta = useCallback((p: Vista[]) => {
+    pilaRef.current = p;
+    setPila(p);
+  }, []);
+  const apri = useCallback(
+    (v: Vista) => {
+      const p = [...pilaRef.current, v];
+      imposta(p);
+      history.pushState({ livello: p.length }, "");
+    },
+    [imposta],
+  );
+  const chiudi = useCallback(
+    (n = 1) => {
+      const m = Math.min(n, pilaRef.current.length);
+      if (!m) return;
+      imposta(pilaRef.current.slice(0, -m));
+      history.go(-m);
+    },
+    [imposta],
+  );
+  const sostituisci = useCallback((v: Vista) => imposta([...pilaRef.current.slice(0, -1), v]), [imposta]);
 
-  // Tasto "indietro" del telefono chiude la schermata aperta.
+  useEffect(() => {
+    if (history.state?.livello) history.replaceState(null, "");
+    const f = (e: PopStateEvent) => {
+      const livello = Number(e.state?.livello) || 0;
+      if (livello < pilaRef.current.length) imposta(pilaRef.current.slice(0, livello));
+    };
+    window.addEventListener("popstate", f);
+    return () => window.removeEventListener("popstate", f);
+  }, [imposta]);
+
   const profondita = pila.length;
   useEffect(() => {
     document.body.style.overflow = profondita ? "hidden" : "";
-  }, [profondita]);
-  useEffect(() => {
-    if (!profondita) return;
-    history.pushState({ livello: profondita }, "");
-    const f = () => setPila((p) => p.slice(0, -1));
-    window.addEventListener("popstate", f);
-    return () => window.removeEventListener("popstate", f);
   }, [profondita]);
 
   const value = useMemo(
